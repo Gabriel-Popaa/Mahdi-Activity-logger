@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var inputMonitor: InputMonitor!
     private var clipboardMonitor: ClipboardMonitor!
     private var trustTimer: Timer?
+    private let apiSupervisor = ApiSupervisor()
     private var wasTrusted = AXIsProcessTrusted()
     private let statusModel = StatusModel()
     private var statusWindow: StatusWindowController!
@@ -50,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         setupStatusItem()
+        apiSupervisor.start()
 
         recorder.record(AgentEvent(type: "agent_started", detail: [
             "version": Config.agentVersion,
@@ -119,6 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fileMonitor.stop()
         recorder.record(AgentEvent(type: "agent_stopped"))
         syncer.flush()
+        apiSupervisor.stop()
     }
 
     // MARK: Menu bar

@@ -10,9 +10,10 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>ActivityLogger</AssemblyName>
     <RootNamespace>ActivityLogger.Agent</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>Activity Logger</Product>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>..\..\assets\icons\AppIcon.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 

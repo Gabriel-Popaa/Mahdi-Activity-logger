@@ -1,15 +1,16 @@
 # Activity Logger: dashboard
 
-Next.js 16 dashboard that shows live activity from the API (`apps/api`) over SignalR.
+Next.js 16 dashboard. It is built as a **static site** (`output: "export"` → `out/`), which the packaged apps
+bundle into the API's `wwwroot/`, so it is served at http://localhost:5080 together with the API.
 
-Run it from the **repo root** (npm workspaces):
+Development, from the **repo root**:
 
 ```bash
 npm install
-npm run dev        # API on :5080 + this dashboard on :3000
+npm run dev        # API on :5080 + this dashboard (hot reload) on :3000
 ```
 
-- `NEXT_PUBLIC_API_URL` (default `http://localhost:5080`) sets which API to use. It is read at build time; see `.env.example`.
-- `output: "standalone"` with the monorepo root as the tracing root, so the production server is `.next/standalone/apps/web/server.js` (this is what the install scripts run).
+- `.env.development` points the dev server at the API (`NEXT_PUBLIC_API_URL=http://localhost:5080`).
+- Production builds leave `NEXT_PUBLIC_API_URL` empty, so the dashboard calls the API that serves it (same origin).
 
 See the [root README](../../README.md).

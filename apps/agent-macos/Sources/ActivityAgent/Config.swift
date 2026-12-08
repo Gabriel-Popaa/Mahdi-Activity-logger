@@ -2,7 +2,9 @@ import Foundation
 
 /// Settings. Override any of them with `defaults write com.activitylogger.agent <key> <value>`.
 enum Config {
-    static let agentVersion = "0.2.0"
+    static var agentVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+    }
     private static let defaults = UserDefaults.standard
 
     static var apiURL: URL {
@@ -19,7 +21,8 @@ enum Config {
     }
 
     static var dashboardURL: URL {
-        URL(string: defaults.string(forKey: "dashboardURL") ?? "http://localhost:3000")!
+        // The bundled API serves the dashboard.
+        URL(string: defaults.string(forKey: "dashboardURL") ?? "http://localhost:5080")!
     }
 
     /// Seconds without keyboard/mouse input before the user counts as idle.

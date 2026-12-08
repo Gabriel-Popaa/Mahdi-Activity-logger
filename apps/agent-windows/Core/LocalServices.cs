@@ -4,8 +4,9 @@ using System.Text.Json;
 namespace ActivityLogger.Agent;
 
 /// <summary>
-/// Keeps the local API and dashboard running while the agent runs (Windows has no LaunchAgents).
-/// install.ps1 writes %LOCALAPPDATA%\ActivityLogger\services.json describing how to start them.
+/// Keeps the local API (which also serves the dashboard) running while the agent runs.
+/// By default it starts the API shipped next to the agent: api\ActivityLogger.Api.exe.
+/// %LOCALAPPDATA%\ActivityLogger\services.json can override this (custom/dev setups).
 /// A service whose health URL already answers (e.g. you run it yourself in dev) is left alone.
 /// </summary>
 public sealed class LocalServices : IDisposable
@@ -23,9 +24,22 @@ public sealed class LocalServices : IDisposable
     private readonly object _gate = new();
     private bool _disposed;
 
-    public LocalServices()
+    public LocalServices(AgentConfig config)
     {
         var file = Path.Combine(AgentConfig.DataDirectory, "services.json");
+        var bundledApi = Path.Combine(AppContext.BaseDirectory, "api", "ActivityLogger.Api.exe");
+        var apiUri = new Uri(config.ApiUrl);
+        if (!File.Exists(file) && File.Exists(bundledApi) && apiUri.IsLoopback)
+        {
+            _specs.Add(new ServiceSpec("api", bundledApi, [], Path.GetDirectoryName(bundledApi),
+                new Uri(apiUri, "api/health").ToString(),
+                new Dictionary<string, string>
+                {
+                    ["ASPNETCORE_ENVIRONMENT"] = "Production",
+                    ["DOTNET_NOLOGO"] = "1",
+                    ["Urls"] = $"http://localhost:{apiUri.Port}",
+                }));
+        }
         if (File.Exists(file))
         {
             try

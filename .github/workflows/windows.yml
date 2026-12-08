@@ -1,15 +1,15 @@
-name: Windows (install + end-to-end)
+name: Windows (installer + end-to-end)
 
 on:
   push:
     branches: [main]
-    paths: ["apps/**", "packages/**", "scripts/windows/**", "package*.json", ".github/workflows/windows.yml"]
+    paths: ["apps/**", "packages/**", "installer/**", "assets/**", "scripts/windows/**", "package*.json", ".github/workflows/windows.yml"]
   pull_request:
-    paths: ["apps/**", "packages/**", "scripts/windows/**", "package*.json", ".github/workflows/windows.yml"]
+    paths: ["apps/**", "packages/**", "installer/**", "assets/**", "scripts/windows/**", "package*.json", ".github/workflows/windows.yml"]
   workflow_dispatch:
 
 jobs:
-  install-and-smoke-test:
+  installer:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,41 +20,53 @@ jobs:
         with:
           node-version: 22
           cache: npm
-
-      - name: Install (scripts/windows/install.ps1)
-        shell: powershell
-        run: .\scripts\windows\install.ps1 -NoStart
-
-      - name: Start agent and verify events reach the API
+      - name: Inno Setup
         shell: powershell
         run: |
-          $exe = Join-Path $env:LOCALAPPDATA 'Programs\ActivityLogger\ActivityLogger.exe'
-          Start-Process $exe
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Build installer
+        shell: powershell
+        run: .\scripts\windows\build-installer.ps1 -Version 0.0.0-ci
+
+      - name: Install silently, start, and verify end to end
+        shell: powershell
+        run: |
+          $p = Start-Process dist\ActivityLogger-Setup-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=autostart' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Installer exit code $($p.ExitCode)" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\ActivityLogger'
+          Get-ChildItem $app | Select-Object Name, Length | Format-Table
+          if (-not (Test-Path "$app\api\wwwroot\index.html")) { throw 'Dashboard not bundled.' }
+          $run = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name ActivityLogger
+          "Autostart: $($run.ActivityLogger)"
+
+          Start-Process "$app\ActivityLogger.exe"
           $ok = $false
           for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep -Seconds 2
-            try {
-              $events = @(Invoke-RestMethod 'http://localhost:5080/api/events?type=agent_started')
-              if ($events.Count -gt 0) { $ok = $true; break }
-            } catch { }
+            try { if (@(Invoke-RestMethod 'http://localhost:5080/api/events?type=agent_started').Count -gt 0) { $ok = $true; break } } catch { }
           }
           Get-ChildItem (Join-Path $env:LOCALAPPDATA 'ActivityLogger\logs') -ErrorAction SilentlyContinue |
-            ForEach-Object { "==== $($_.Name)"; Get-Content $_.FullName -Tail 40 }
-          if (-not $ok) { throw 'The agent did not deliver events to the API.' }
+            ForEach-Object { "==== $($_.Name)"; Get-Content $_.FullName -Tail 30 }
+          if (-not $ok) { throw 'The agent did not deliver events to the bundled API.' }
 
           $devices = @(Invoke-RestMethod 'http://localhost:5080/api/devices')
           $devices | Format-List
-          if ($devices[0].platform -ne 'windows') { throw "Expected platform 'windows', got '$($devices[0].platform)'." }
+          if ($devices[0].platform -ne 'windows') { throw "Expected platform 'windows'." }
+          $html = (Invoke-WebRequest 'http://localhost:5080/' -UseBasicParsing).Content
+          if ($html -notmatch '<title>Activity Logger</title>') { throw 'Dashboard is not served at /.' }
+          'Dashboard OK at http://localhost:5080/'
 
-          for ($i = 0; $i -lt 30; $i++) {
-            try { if ((Invoke-WebRequest 'http://localhost:3000' -UseBasicParsing).StatusCode -eq 200) { 'Dashboard OK'; exit 0 } } catch { }
-            Start-Sleep -Seconds 2
-          }
-          throw 'Dashboard did not respond on :3000.'
+      - name: Uninstall silently
+        shell: powershell
+        run: |
+          $u = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs\ActivityLogger') -Filter 'unins*.exe' | Select-Object -First 1
+          $p = Start-Process $u.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Uninstaller exit code $($p.ExitCode)" }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\ActivityLogger\ActivityLogger.exe')) { throw 'App still present after uninstall.' }
+          'Uninstall OK'
 
-      - name: Upload agent
-        if: always()
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: activity-logger-windows
-          path: ${{ env.LOCALAPPDATA }}\Programs\ActivityLogger\ActivityLogger.exe
+          name: ActivityLogger-Setup-x64
+          path: dist/ActivityLogger-Setup-x64.exe

@@ -1,4 +1,7 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5080";
+/** Empty = same origin (the packaged app, where the API serves this dashboard). */
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+
+const apiBase = () => API_URL || window.location.origin;
 
 export type ActivityEvent = {
   id: number;
@@ -35,7 +38,7 @@ export type Stats = {
 };
 
 async function get<T>(path: string, params: Record<string, string | number | undefined> = {}): Promise<T> {
-  const url = new URL(path, API_URL);
+  const url = new URL(path, apiBase());
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);

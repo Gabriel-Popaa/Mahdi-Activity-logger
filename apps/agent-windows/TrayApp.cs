@@ -31,7 +31,7 @@ public sealed class TrayApp : ApplicationContext
         _store = new EventStore(Path.Combine(AgentConfig.DataDirectory, "agent.db"));
         _recorder = new Recorder(_store);
         _syncer = new Syncer(_store, _config);
-        if (_config.ManageLocalServices) _services = new LocalServices();
+        if (_config.ManageLocalServices) _services = new LocalServices(_config);
 
         _foreground = new ForegroundMonitor(_recorder);
         _processes = new ProcessMonitor(_recorder);

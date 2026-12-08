@@ -1,0 +1,101 @@
+name: Release
+
+# Push a tag like v0.3.0 to build the downloads and publish them as a GitHub Release:
+#   git tag v0.3.0 && git push origin v0.3.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v0.3.0); created if missing"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Inno Setup
+        shell: powershell
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build installer
+        shell: powershell
+        run: .\scripts\windows\build-installer.ps1 -Version ($env:TAG -replace '^v', '') -Arch x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/ActivityLogger-Setup-x64.exe
+
+  macos:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        arch: [arm64, x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build DMG
+        run: ARCH=${{ matrix.arch }} VERSION="${TAG#v}" ./scripts/macos/build-dmg.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*.dmg
+
+  publish:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: downloads
+          merge-multiple: true
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la downloads
+          cat > notes.md <<'NOTES'
+          ## Download
+
+          | | |
+          |---|---|
+          | **Windows 10/11** (64-bit) | `ActivityLogger-Setup-x64.exe` |
+          | **macOS, Apple Silicon** (M1/M2/M3/M4) | `ActivityLogger-macOS-AppleSilicon.dmg` |
+          | **macOS, Intel** | `ActivityLogger-macOS-Intel.dmg` |
+
+          Nothing else to install: the app includes everything. After installing, the dashboard is at **http://localhost:5080**.
+
+          **First launch:** these builds are not code-signed yet.
+          - **Windows:** if SmartScreen says "Windows protected your PC", click **More info → Run anyway**.
+          - **macOS:** if macOS says it can't verify the app, open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** (once).
+
+          See the [README](https://github.com/${{ github.repository }}#readme) for details.
+          NOTES
+          sed -i 's/^          //' notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" downloads/* --clobber
+          else
+            gh release create "$TAG" downloads/* --title "Activity Logger ${TAG#v}" --notes-file notes.md --generate-notes --target "$GITHUB_SHA"
+          fi

@@ -1,20 +1,34 @@
-name: macOS agent
+name: macOS app (DMG)
 
 on:
   push:
     branches: [main]
-    paths: ["apps/agent-macos/**", "scripts/macos/**", ".github/workflows/agent-macos.yml"]
+    paths: ["apps/**", "packages/**", "assets/**", "scripts/macos/**", "package*.json", ".github/workflows/agent-macos.yml"]
   pull_request:
-    paths: ["apps/agent-macos/**", "scripts/macos/**", ".github/workflows/agent-macos.yml"]
+    paths: ["apps/**", "packages/**", "assets/**", "scripts/macos/**", "package*.json", ".github/workflows/agent-macos.yml"]
 
 jobs:
-  build:
+  dmg:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build and bundle Activity Logger.app
-        run: ./scripts/macos/build-agent.sh
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build DMG (Apple Silicon)
+        run: VERSION=0.0.0-ci ./scripts/macos/build-dmg.sh
+      - name: Verify the bundled API starts and serves the dashboard
+        run: |
+          API="dist/macos-arm64/Activity Logger.app/Contents/Resources/api/ActivityLogger.Api"
+          Urls=http://localhost:5099 Database__Path="$RUNNER_TEMP/test.db" "$API" > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:5099/api/health && break; sleep 1; done
+          curl -sf localhost:5099/ | grep -q "<title>Activity Logger</title>" && echo "Dashboard OK"
+          kill %1
       - uses: actions/upload-artifact@v4
         with:
-          name: activity-logger-macos
-          path: apps/agent-macos/build/
+          name: ActivityLogger-macOS-AppleSilicon
+          path: dist/ActivityLogger-macOS-AppleSilicon.dmg

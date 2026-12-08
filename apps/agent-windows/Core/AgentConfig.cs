@@ -8,14 +8,16 @@ namespace ActivityLogger.Agent;
 /// </summary>
 public sealed class AgentConfig
 {
-    public const string Version = "0.2.0";
+    public static readonly string Version =
+        typeof(AgentConfig).Assembly.GetName().Version?.ToString(3) ?? "dev";
 
     public string ApiUrl { get; init; } = "http://localhost:5080";
     public string ApiKey { get; init; } = "local-dev-key";
-    public string DashboardUrl { get; init; } = "http://localhost:3000";
+    /// <summary>The bundled API serves the dashboard.</summary>
+    public string DashboardUrl { get; init; } = "http://localhost:5080";
     public double IdleThresholdSeconds { get; init; } = 120;
     public List<string>? WatchedFolders { get; init; }
-    /// <summary>Start/keep alive the local API and dashboard listed in services.json (written by install.ps1).</summary>
+    /// <summary>Start and keep alive the local API (bundled next to the agent, or as listed in services.json).</summary>
     public bool ManageLocalServices { get; init; } = true;
 
     public static string DataDirectory { get; } = CreateDataDirectory();

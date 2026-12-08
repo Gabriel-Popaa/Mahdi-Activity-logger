@@ -3,7 +3,13 @@ using ActivityLogger.Api.Endpoints;
 using ActivityLogger.Api.Hubs;
 using Microsoft.EntityFrameworkCore;
 
-var builder = WebApplication.CreateBuilder(args);
+// Content root = the folder the API runs from, so wwwroot/ (the bundled dashboard) and appsettings.json
+// are found no matter which working directory the agent starts us in.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory,
+});
 
 // Local SQLite database. Defaults to:
 //   macOS:   ~/Library/Application Support/ActivityLogger/activity.db
@@ -41,7 +47,18 @@ using (var scope = app.Services.CreateScope())
 app.Logger.LogInformation("Database: {Path}", dbPath);
 
 app.UseCors();
-app.MapGet("/", () => Results.Redirect("/api/health"));
+
+// The packaged apps put the static dashboard (apps/web/out) in wwwroot/ and serve it at "/".
+// In development the dashboard runs separately (`npm run dev`, port 3000).
+if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? "", "index.html")))
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
+else
+{
+    app.MapGet("/", () => Results.Redirect("/api/health"));
+}
 app.MapActivityEndpoints();
 app.MapHub<ActivityHub>("/hubs/activity");
 

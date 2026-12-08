@@ -1,35 +1,104 @@
-# Activity Logger
+<p align="center">
+  <img src="assets/icons/AppIcon.png" width="128" alt="Activity Logger icon">
+</p>
 
-[![CI](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/ci.yml)
-[![Windows](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/windows.yml/badge.svg)](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/windows.yml)
-[![macOS agent](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/agent-macos.yml/badge.svg)](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/agent-macos.yml)
+<h1 align="center">Activity Logger</h1>
 
-Activity Logger records what you do on your computer (which apps you use and for how long, window titles, file changes, idle time, lock and sleep) into a **local database**. A web dashboard shows the activity **live**.
+<p align="center">
+  See where your time goes: a private activity log for <b>macOS</b> and <b>Windows</b>, with a live dashboard.<br>
+  Everything stays on your computer.
+</p>
 
-- **macOS agent:** native Swift menu bar app
-- **Windows agent:** native .NET tray app
-- **Backend:** ASP.NET Core 10 + EF Core + SQLite, with SignalR for live updates
-- **Dashboard:** Next.js 16 + Tailwind
+<p align="center">
+  <a href="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-Setup-x64.exe"><b>⬇ Download for Windows</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-macOS-AppleSilicon.dmg"><b>⬇ Download for Mac (Apple Silicon)</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-macOS-Intel.dmg"><b>⬇ Download for Mac (Intel)</b></a>
+</p>
 
-Everything runs on your own machine (`localhost`). Nothing is sent anywhere else.
+<p align="center">
+  <a href="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/ci.yml"><img src="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/windows.yml"><img src="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/windows.yml/badge.svg" alt="Windows"></a>
+  <a href="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/agent-macos.yml"><img src="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/actions/workflows/agent-macos.yml/badge.svg" alt="macOS"></a>
+  <a href="https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest"><img src="https://img.shields.io/github/v/release/Gabriel-Popaa/Mahdi-Activity-logger?label=latest" alt="Latest release"></a>
+</p>
 
 ---
 
 ## Contents
 
+- [Download and install](#download-and-install)
+  - [Windows](#windows)
+  - [macOS](#macos)
+- [Using it](#using-it)
 - [How it works](#how-it-works)
 - [What gets recorded (and what never does)](#what-gets-recorded)
-- [Install on macOS](#install-on-macos)
-- [Install on Windows](#install-on-windows)
-- [Using it](#using-it)
 - [Configuration](#configuration)
 - [Where your data lives](#where-your-data-lives)
-- [Update, uninstall](#update-and-uninstall)
+- [Update and uninstall](#update-and-uninstall)
 - [Troubleshooting](#troubleshooting)
-- [Development](#development)
-- [Repository layout](#repository-layout)
-- [API](#api)
+- [For developers](#for-developers)
 - [Roadmap: production and multiple users](#roadmap-production-and-multiple-users)
+
+---
+
+## Download and install
+
+| Your computer | Download | Size |
+|---|---|---|
+| **Windows 10 / 11** (64-bit) | [**ActivityLogger-Setup-x64.exe**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-Setup-x64.exe) | ~40 MB |
+| **Mac with Apple Silicon** (M1, M2, M3, M4…) | [**ActivityLogger-macOS-AppleSilicon.dmg**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-macOS-AppleSilicon.dmg) | ~50 MB |
+| **Mac with Intel** | [**ActivityLogger-macOS-Intel.dmg**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-macOS-Intel.dmg) | ~50 MB |
+
+Each download contains **everything**. You don't need to install .NET, Node.js or anything else. Older versions are on the [Releases page](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases).
+
+> Not sure which Mac you have? Click the Apple menu  → **About This Mac**. "Chip: Apple M…" means Apple Silicon; "Processor: Intel" means Intel.
+
+### Windows
+
+1. Download **ActivityLogger-Setup-x64.exe** and double-click it.
+2. **If you see "Windows protected your PC":** click **More info → Run anyway**. Windows shows this for apps that aren't code-signed yet.
+3. Follow the setup wizard: **Next → Install → Finish**. No administrator rights are needed. You can choose whether Activity Logger **starts when you sign in** (on by default) and whether to add a desktop shortcut.
+4. When setup finishes, Activity Logger starts. Its icon appears in the **system tray**, at the bottom right; it may be under the **^** arrow.
+5. **Double-click the tray icon**, or open **http://localhost:5080**, to see your live dashboard.
+
+You'll also find **Activity Logger** and **Activity Logger Dashboard** in the Start menu.
+
+### macOS
+
+1. Download the **.dmg** for your Mac and open it.
+2. **Drag "Activity Logger" onto the "Applications" folder** in the window that opens. Then eject the disk image.
+3. Open **Activity Logger** from Applications, Launchpad or Spotlight.
+4. **If macOS says it "can't verify" the app** (the app isn't notarized by Apple yet):
+   open **System Settings → Privacy & Security**, scroll down to *"Activity Logger was blocked…"*, click **Open Anyway**, and confirm. You only need to do this once.
+5. The **Activity Logger window** appears: allow **Accessibility** when asked, or click **Grant Accessibility Access…**. Then turn on **Activity Logger** in *System Settings → Privacy & Security → Accessibility*. This is needed for window titles and keystroke counts; everything else works without it.
+6. Turn on **Launch at login** in the window, then click **Open Dashboard**. The dashboard is at **http://localhost:5080**.
+
+The app lives in the **menu bar** (●). On MacBooks with a notch, a full menu bar can hide the icon behind the notch. Just **open Activity Logger again** (Spotlight: ⌘-Space, type *Activity Logger*) to bring its window back.
+
+---
+
+## Using it
+
+**The app window (macOS) and tray menu (Windows)** show:
+
+- whether it's **Recording** or **Paused**, and the app you're using right now
+- **Events today**, and whether recording is in sync with the local database
+- **Pause / Resume Recording**: stops and restarts recording (pause and resume are themselves recorded)
+- **Open Dashboard**, **Show Data Folder**, and **Launch at login** / **Start with Windows**
+- **Quit**: stops recording and closes the dashboard until you open the app again
+
+**The dashboard** (http://localhost:5080) updates live:
+
+- **Status:** Active, Idle, Locked, Asleep or Paused
+- **Current app:** the app in front and its window title, with a live timer
+- **Tracked today:** total time in apps today, plus how many apps you used
+- **Events today:** how many events were recorded, plus how many were file changes
+- **Top apps today:** time per app
+- **Activity by hour:** when you were active
+- **Live feed:** every event as it happens. Filter by category (Apps, Windows, Files, Input, Clipboard, System), search by app, title or path, or pause the feed to read it
+- **Live / Reconnecting / Offline** at the top right shows the connection to the app
 
 ---
 
@@ -37,33 +106,30 @@ Everything runs on your own machine (`localhost`). Nothing is sent anywhere else
 
 ```mermaid
 flowchart LR
-    subgraph Device["Your Mac or PC"]
+    subgraph App["Activity Logger (one app on your Mac or PC)"]
         direction LR
-        A["Agent<br/>(menu bar / tray app)"] -->|"1. write"| Q[("agent.db<br/>local queue")]
-        Q -->|"2. upload in batches<br/>every 2 s"| API["ASP.NET Core API<br/>localhost:5080"]
-        API -->|"3. store"| DB[("activity.db<br/>SQLite")]
-        API -->|"4. push (SignalR)"| WEB["Next.js dashboard<br/>localhost:3000"]
-        WEB -->|"history & stats (REST)"| API
+        A["Agent<br/>menu bar / tray"] -->|"1. write"| Q[("agent.db<br/>local queue")]
+        Q -->|"2. upload every 2 s"| API["Local API<br/>localhost:5080"]
+        API -->|"3. store"| DB[("activity.db")]
+        API -->|"4. push live<br/>(SignalR)"| WEB["Dashboard<br/>(served by the API)"]
     end
-    Browser(("You")) --> WEB
+    You(("You, in a browser")) -->|http://localhost:5080| WEB
 ```
 
-1. **The agent watches the operating system.** Each platform's agent listens to OS notifications (app switches, sleep and wake, lock and unlock, file-system events) and polls for the few things that have no notification (window title, idle time). Every observation becomes an **event**, for example `app_activated Safari`. The full list is in [docs/events.md](docs/events.md).
-2. **Events are saved locally first.** Each event is written to the agent's own SQLite database (`agent.db`) before anything else happens. If the API is stopped, nothing is lost: events wait in the queue.
-3. **The agent uploads in batches.** Every 2 seconds it sends events that haven't been uploaded yet to `POST /api/events`, then marks them uploaded. Every event has a unique ID, so if an upload is retried the API ignores the duplicates.
-4. **The API stores and broadcasts.** The ASP.NET Core API saves events to `activity.db` (SQLite via EF Core), and immediately pushes them over **SignalR** to every open dashboard.
-5. **The dashboard shows it live.** The Next.js page loads history and today's stats over REST, then adds new events as they arrive. Stats refresh a couple of seconds after new activity.
+1. **The agent watches the operating system.** It listens for app switches, launches, sleep and wake, lock and unlock, and file changes. It checks every few seconds for things that have no notification: the window title and idle time. Each observation becomes an **event**, for example `app_activated Safari`. All event types are listed in [docs/events.md](docs/events.md).
+2. **Events are saved locally first** in the agent's own SQLite database (`agent.db`), so nothing is lost if the API is restarting.
+3. **Every 2 seconds the agent uploads** new events to the **local API**. The agent starts the API itself, and the API ships inside the app. Each event has a unique ID, so retried uploads never create duplicates.
+4. **The API stores** events in `activity.db` (SQLite) and **pushes them live** to the dashboard over SignalR. It also **serves the dashboard** itself, so everything runs on one address, `http://localhost:5080`, and only accepts connections from this computer.
 
-**App time** is measured by the agent: a session starts when an app comes to the front and ends when you switch away, go idle, lock the screen or put the machine to sleep. Each ended session becomes an `app_session` event with its duration ([details](docs/events.md#how-app-time-app_session-is-calculated)).
+**App time** is measured from the moment an app comes to the front until you switch away, go idle (2 minutes without input), lock the screen or sleep. Details: [docs/events.md](docs/events.md#how-app-time-app_session-is-calculated).
 
-**Keeping it running** works differently on each platform:
+**What's inside the download**
 
-| | macOS | Windows |
+| | macOS (`.dmg`) | Windows (`.exe` installer) |
 |---|---|---|
-| Agent starts at login | *Launch at Login* (menu bar) → `SMAppService` | *Start with Windows* (tray) → `HKCU\…\Run` |
-| API and dashboard | two **LaunchAgents** (`com.activitylogger.api` / `.web`), restarted by `launchd` if they crash | started and supervised by the **tray agent** (from `services.json`), restarted if they exit |
-
-The macOS agent is written in Swift. The Windows agent is written in C# and shares the upload format and event names with the API through [`packages/contracts`](packages/contracts).
+| Agent | Swift app: `Activity Logger.app` | .NET tray app: `ActivityLogger.exe` |
+| API + dashboard | `Activity Logger.app/Contents/Resources/api/`: ASP.NET Core, self-contained, dashboard in `wwwroot/` | `…\Programs\ActivityLogger\api\`: same |
+| Start at login | *Launch at login* in the app (`SMAppService`) | setup option / tray menu (`HKCU\…\Run`) |
 
 ## What gets recorded
 
@@ -74,175 +140,54 @@ The macOS agent is written in Swift. The Windows agent is written in C# and shar
 | Files | created, modified, deleted and renamed files in **Desktop, Documents, Downloads** | none (macOS may ask once per folder) |
 | Input | **counts** of keystrokes, clicks and scrolls per minute | **macOS:** Accessibility (keystroke counts). **Windows:** none |
 | Clipboard | that something was copied, and its **kind** (text, image, file, url) | none |
-| Presence | idle (no input for 2 minutes), lock/unlock, sleep/wake, user switching | none |
+| Presence | idle, lock/unlock, sleep/wake, user switching | none |
 
-**Never recorded:** which keys you pressed, clipboard contents, screenshots, or page contents. Copies that password managers mark as private are skipped, and window titles of password managers are not read. Recording can be paused from the menu bar or tray at any time. See [docs/events.md](docs/events.md#what-is-never-recorded).
+**Never recorded:** which keys you pressed, what you copied, screenshots, or page contents. Copies that password managers mark as private are skipped, and window titles of password managers are not read. Data never leaves your computer. Details: [docs/events.md](docs/events.md#what-is-never-recorded).
 
-> If you deploy this to other people's computers, tell them clearly what is recorded and get their consent. In many places, monitoring someone without their knowledge is illegal.
-
----
-
-## Install on macOS
-
-**Requirements:** macOS 13 Ventura or newer, plus:
-
-```bash
-xcode-select --install                 # Swift compiler (Command Line Tools)
-brew install --cask dotnet-sdk         # .NET 10 SDK
-brew install node                      # Node.js 20+
-```
-
-**Install:**
-
-```bash
-git clone https://github.com/Gabriel-Popaa/Mahdi-Activity-logger.git
-cd Mahdi-Activity-logger
-./scripts/macos/install.sh             # or: npm run install:mac
-```
-
-The script takes 1–3 minutes. It:
-1. builds **Activity Logger.app** and copies it to `/Applications`
-2. publishes the API and builds the dashboard into `~/Library/Application Support/ActivityLogger/`
-3. registers the LaunchAgents, so the API and dashboard start at login and restart if they crash
-4. opens the app: the **Activity Logger window** appears, and a ● icon appears in the menu bar
-
-**Then:**
-1. **Allow Accessibility:** macOS shows a prompt. Or go to **System Settings → Privacy & Security → Accessibility** and turn on **Activity Logger**. This is needed for window titles and keystroke counts; everything else works without it.
-2. Click the menu bar icon → **Launch at Login**.
-3. Open **http://localhost:3000**, or click **Open Dashboard** in the window or the menu bar menu.
-
-Closing the window doesn't stop recording: the app keeps running in the menu bar. Open the app again at any time to bring the window back. This is useful when the menu bar icon is hidden behind the notch.
-
-> **About signing:** without a developer certificate the app is *ad-hoc signed*, so macOS treats each rebuild as a new app. After you re-run `install.sh`, turn Accessibility **off and on** again for Activity Logger. With an Apple Development certificate, build with `CODESIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./scripts/macos/install.sh` and the permission survives rebuilds.
-
-## Install on Windows
-
-**Requirements:** Windows 10 (1809+) or Windows 11, x64 or ARM64, plus:
-
-```powershell
-winget install Microsoft.DotNet.SDK.10
-winget install OpenJS.NodeJS.LTS
-winget install Git.Git
-```
-
-Close and reopen the terminal afterwards so the new tools are on `PATH`.
-
-**Install** (PowerShell, as your normal user; **no admin rights needed**):
-
-```powershell
-git clone https://github.com/Gabriel-Popaa/Mahdi-Activity-logger.git
-cd Mahdi-Activity-logger
-powershell -ExecutionPolicy Bypass -File scripts\windows\install.ps1     # or: npm run install:windows
-```
-
-The script takes 2–4 minutes. It:
-1. builds `ActivityLogger.exe`, a single self-contained file, into `%LOCALAPPDATA%\Programs\ActivityLogger\`
-2. publishes the API and builds the dashboard into `%LOCALAPPDATA%\ActivityLogger\`
-3. writes `services.json`, which tells the agent how to start the API and dashboard
-4. adds a **Start Menu** shortcut and turns on **Start with Windows**
-5. starts the agent: a ● icon appears in the system tray (it may be hidden under the **^** arrow)
-
-**Then** open **http://localhost:3000**, or double-click the tray icon. The first start can take about 10 seconds while the API and dashboard boot.
-
-No extra permissions are needed on Windows. The agent only sees your own session: it can't see windows of apps running as administrator unless the agent itself runs elevated.
-
----
-
-## Using it
-
-**Menu bar (macOS) / tray (Windows).** Click (on Windows, right-click) the ● icon:
-
-| Item | What it does |
-|---|---|
-| ● Recording / ⏸ Paused | current state; the icon changes too (Windows: amber when the API is unreachable) |
-| Now: *app* | the app currently in front |
-| Events today | how many events were recorded today |
-| Synced / API offline (*n* queued) | whether uploads are working; queued events are sent automatically when the API is back |
-| Pause / Resume Recording | stops and restarts recording (pause and resume are themselves recorded) |
-| Open Dashboard | opens http://localhost:3000 |
-| Show Data Folder | opens the folder with the databases and logs |
-| Launch at Login / Start with Windows | start the agent when you sign in |
-
-**Dashboard** (http://localhost:3000):
-
-- **Status:** Active, Idle, Locked, Asleep or Paused, from the latest event
-- **Current app:** the app in front and its window title, with a live timer
-- **Tracked today:** total time in apps today, plus the number of apps used
-- **Events today:** the number of events, plus how many were file changes
-- **Top apps today:** time per app
-- **Activity by hour:** when you were active
-- **Live feed:** every event as it happens. Filter by category (Apps, Windows, Files, Input, Clipboard, System), search by app, title or path, or pause the feed to read it
-- With several machines reporting, a **device picker** appears at the top
-- The badge at the top right shows the live connection: **Live**, **Reconnecting** or **Offline**
+> If you install this on other people's computers, tell them clearly what is recorded and get their consent. In many places, monitoring someone without their knowledge is illegal.
 
 ---
 
 ## Configuration
 
-Defaults work out of the box. Change these only if you need to.
+Defaults work out of the box.
 
-**macOS agent:** settings are stored with `defaults`. Restart the app afterwards.
-
+**macOS:** settings are stored with `defaults`. Quit and reopen the app afterwards.
 ```bash
-defaults write com.activitylogger.agent apiURL "http://localhost:5080"
-defaults write com.activitylogger.agent apiKey "local-dev-key"
-defaults write com.activitylogger.agent dashboardURL "http://localhost:3000"
-defaults write com.activitylogger.agent idleThresholdSeconds -float 120
+defaults write com.activitylogger.agent idleThresholdSeconds -float 300
 defaults write com.activitylogger.agent watchedFolders -array ~/Desktop ~/Documents ~/Projects
+defaults write com.activitylogger.agent apiURL "http://localhost:5080"
 ```
 
-**Windows agent:** create `%LOCALAPPDATA%\ActivityLogger\agent-settings.json` (every key is optional). Restart the agent afterwards.
-
+**Windows:** create `%LOCALAPPDATA%\ActivityLogger\agent-settings.json` (every key is optional). Restart the app afterwards.
 ```json
 {
-  "apiUrl": "http://localhost:5080",
-  "apiKey": "local-dev-key",
-  "dashboardUrl": "http://localhost:3000",
-  "idleThresholdSeconds": 120,
-  "watchedFolders": ["C:\\Users\\me\\Desktop", "C:\\Users\\me\\Documents", "D:\\Projects"],
-  "manageLocalServices": true
+  "idleThresholdSeconds": 300,
+  "watchedFolders": ["C:\\Users\\me\\Desktop", "D:\\Projects"],
+  "apiUrl": "http://localhost:5080"
 }
 ```
 
-On both platforms, the environment variables `ACTIVITY_API_URL` and `ACTIVITY_API_KEY` override the settings.
-
-**API:** `apps/api/appsettings.json`, or environment variables written as `Section__Key`:
-
-| Setting | Default | |
-|---|---|---|
-| `Urls` | `http://localhost:5080` | listen address; localhost only by default |
-| `Database:Path` | see [Where your data lives](#where-your-data-lives) | SQLite file |
-| `Ingest:ApiKey` | `local-dev-key` | must match the agents' `apiKey` |
-| `Cors:Origins` | `["http://localhost:3000"]` | dashboard origins allowed to call the API |
-
-**Dashboard:** `NEXT_PUBLIC_API_URL` (default `http://localhost:5080`). It is read at **build** time, so put it in `apps/web/.env.local` before building.
+If `apiUrl` points at another server (e.g. a future production backend), the app doesn't start its local API and sends events there instead.
 
 ## Where your data lives
 
 | | macOS | Windows |
 |---|---|---|
-| Recorded events (API database) | `~/Library/Application Support/ActivityLogger/activity.db` | `%LOCALAPPDATA%\ActivityLogger\activity.db` |
+| Recorded events | `~/Library/Application Support/ActivityLogger/activity.db` | `%LOCALAPPDATA%\ActivityLogger\activity.db` |
 | Agent queue | `~/Library/Application Support/ActivityLogger/agent.db` | `%LOCALAPPDATA%\ActivityLogger\agent.db` |
-| Installed API / dashboard | `~/Library/Application Support/ActivityLogger/{api,web}` | `%LOCALAPPDATA%\ActivityLogger\{api,web}` |
-| Agent app | `/Applications/Activity Logger.app` | `%LOCALAPPDATA%\Programs\ActivityLogger\ActivityLogger.exe` |
 | Logs | `~/Library/Logs/ActivityLogger/` | `%LOCALAPPDATA%\ActivityLogger\logs\` |
+| App | `/Applications/Activity Logger.app` | `%LOCALAPPDATA%\Programs\ActivityLogger\` |
 
-Both databases are plain SQLite: open them with any SQLite tool (`sqlite3`, DB Browser for SQLite, …).
+Both databases are plain SQLite: open them with any SQLite tool (DB Browser for SQLite, `sqlite3`, …).
 
 ## Update and uninstall
 
-**Update:** `git pull`, then run the install script again. Your data is kept, and database schema changes are applied automatically (EF Core migrations). On macOS, re-enable Accessibility afterwards (see the signing note above).
+**Update:** download the latest version and install it over the old one, the same way as the first time. Your data is kept, and database changes are applied automatically.
 
-**Uninstall:**
+**Uninstall on Windows:** *Settings → Apps → Installed apps → Activity Logger → Uninstall*. It asks whether to delete your recorded data too.
 
-```bash
-./scripts/macos/uninstall.sh            # keeps your data
-./scripts/macos/uninstall.sh --purge    # also deletes recorded data and logs
-```
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\uninstall.ps1          # keeps your data
-powershell -ExecutionPolicy Bypass -File scripts\windows\uninstall.ps1 -Purge   # also deletes recorded data
-```
+**Uninstall on macOS:** quit Activity Logger (open it → **Quit**) and drag it from Applications to the Trash. To delete your data too, delete `~/Library/Application Support/ActivityLogger`.
 
 ---
 
@@ -250,97 +195,98 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\uninstall.ps1 -Purge   
 
 | Problem | Fix |
 |---|---|
-| "The app doesn't open" / no ● in the menu bar (macOS) | The app is running, but its icon is hidden: on MacBooks with a notch, a full menu bar hides the leftmost icons behind the notch. **Open Activity Logger again** (Finder, Spotlight or Launchpad): it shows its status window with every control. To make room for the icon, quit some menu bar apps, or hold **⌘** and drag icons to rearrange them. |
-| Dashboard: *"Cannot reach the API"* | Check http://localhost:5080/api/health. **macOS:** `launchctl list \| grep activitylogger` and `~/Library/Logs/ActivityLogger/api.log`. **Windows:** make sure the tray agent is running (it starts the API), and check `logs\api.log`. |
-| Dashboard doesn't load on :3000 | Another program may be using port 3000. **macOS:** `lsof -nP -iTCP:3000 -sTCP:LISTEN`. **Windows:** `Get-NetTCPConnection -LocalPort 3000`. Stop it; the service restarts by itself. Logs: `web.log`. |
-| No window titles or keystroke counts (macOS) | Accessibility isn't granted, or was reset by a rebuild. Turn **Activity Logger** off and on in Privacy & Security → Accessibility. The menu shows *Accessibility: granted ✓* when it works. |
-| Menu says *API offline (n queued)* | Events are safe in `agent.db` and upload automatically once the API is back. |
-| No file events | Only Desktop, Documents and Downloads are watched by default. Hidden files, temp files, `node_modules` and `.git` are ignored on purpose. To watch more folders, see [Configuration](#configuration). |
-| Tray icon not visible (Windows) | Click the **^** arrow next to the clock. To pin it: Settings → Personalization → Taskbar → Other system tray icons. |
-| `install.ps1` is blocked | Run it exactly as shown, with `powershell -ExecutionPolicy Bypass -File …`. That bypass applies to that one run only. |
-| Apps running as administrator show no title (Windows) | Windows blocks this across privilege levels (UIPI). It is expected. |
+| **macOS: "Activity Logger can't be opened" / "can't verify"** | System Settings → Privacy & Security → **Open Anyway** (see [macOS install](#macos), step 4). |
+| **Windows: "Windows protected your PC"** | Click **More info → Run anyway**. |
+| **macOS: nothing seems to happen when I open it / no ● in the menu bar** | It's running, but the icon is hidden behind the notch because the menu bar is full. Open the app again (Spotlight) to show its window. Quitting a few menu bar apps makes room for the icon. |
+| **Windows: can't find the icon** | Click the **^** next to the clock. To keep it visible: Settings → Personalization → Taskbar → Other system tray icons. |
+| **No window titles or keystroke counts (macOS)** | Accessibility isn't granted. Turn **Activity Logger** on in System Settings → Privacy & Security → Accessibility (turn it off and on after an update). |
+| **Dashboard says "Cannot reach the Activity Logger API"** | Make sure the app is running (open it). The dashboard only works while the app runs. Logs: see [Where your data lives](#where-your-data-lives) (`api.log`). |
+| **Port 5080 is already used by another program** | Set another port: macOS `defaults write com.activitylogger.agent apiURL "http://localhost:5090"`; Windows `"apiUrl": "http://localhost:5090"` in agent-settings.json. Then reopen the app and use that port in the browser. |
+| **No file events** | Only Desktop, Documents and Downloads are watched by default. Hidden and temporary files, `node_modules` and `.git` are ignored on purpose. |
 
 ---
 
-## Development
+## For developers
 
-```bash
-npm install            # once, at the repo root (npm workspaces)
-npm run dev            # API on :5080 + dashboard (hot reload) on :3000
+### Repository layout
+
+```
+apps/
+  agent-macos/     Swift menu bar agent (Swift Package → bundled into a .app)
+  agent-windows/   C# WinForms tray agent (.NET 10)
+  api/             ASP.NET Core 10 minimal API, EF Core (SQLite) + migrations, SignalR, serves the dashboard
+  web/             Next.js 16 dashboard (static export)
+packages/
+  contracts/       shared C# contracts: upload format + event type names
+installer/windows/ Inno Setup script for the Windows installer
+scripts/
+  macos/           build-app.sh · build-dmg.sh · install.sh · uninstall.sh
+  windows/         build-installer.ps1 · install.ps1 · uninstall.ps1
+assets/icons/      app icon (.ico for Windows; the macOS .icns is in apps/agent-macos/Resources)
+docs/events.md     event reference
 ```
 
-Then run an agent against it:
+### Run it in development
 
 ```bash
-# macOS
-./scripts/macos/build-agent.sh && open "apps/agent-macos/build/Activity Logger.app"
+npm install          # once, at the repo root (npm workspaces)
+npm run dev          # API on :5080 + dashboard with hot reload on :3000
+```
+Then run an agent against it. It sees that the API is already running and leaves it alone:
+```bash
+./scripts/macos/build-app.sh && open "dist/macos-$(uname -m)/Activity Logger.app"          # macOS
 ```
 ```powershell
-# Windows
-.\scripts\windows\build-agent.ps1; .\apps\agent-windows\publish\ActivityLogger.exe
+dotnet run --project apps/agent-windows                                                    # Windows
 ```
 
-On Windows, the agent leaves the API and dashboard alone if they already answer on their ports, so `npm run dev` and an installed agent can run side by side.
+Requirements: .NET 10 SDK, Node.js 20+, Xcode Command Line Tools (macOS), Inno Setup 6 (Windows installer only: `winget install JRSoftware.InnoSetup`).
 
-| Command | |
-|---|---|
-| `npm run dev` | API + dashboard |
-| `npm run build` | build all .NET projects + dashboard |
-| `npm run lint` | lint the dashboard |
-| `dotnet build ActivityLogger.slnx` | API, contracts, Windows agent (the Windows agent also compiles on macOS/Linux) |
-| `dotnet ef migrations add <Name> --project apps/api -o Data/Migrations` | add a database migration after changing the model |
+### Build the downloads yourself
 
-**CI** (GitHub Actions):
+| | Command | Output |
+|---|---|---|
+| macOS DMG | `./scripts/macos/build-dmg.sh` (`ARCH=x86_64` for Intel) | `dist/ActivityLogger-macOS-AppleSilicon.dmg` |
+| Windows installer | `powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1` | `dist\ActivityLogger-Setup-x64.exe` |
+| Build and install from source | `./scripts/macos/install.sh`, or `scripts\windows\install.ps1` | installed app |
+
+### Publish a release
+
+```bash
+git tag v0.3.0 && git push origin v0.3.0
+```
+The [Release workflow](.github/workflows/release.yml) builds the Windows installer and both macOS DMGs, then publishes them as a GitHub Release. The download links at the top of this README always point to the **latest** release.
+
+**Code signing (recommended before sharing widely):** without signing, users see the SmartScreen and Gatekeeper warnings described above.
+- **macOS:** an Apple Developer ID certificate. Build with `CODESIGN_IDENTITY="Developer ID Application: …"` (the hardened runtime and entitlements are already set up), then notarize with `xcrun notarytool`.
+- **Windows:** sign `ActivityLogger-Setup-x64.exe` with a code-signing certificate (`signtool`).
+
+### CI
+
 - `ci.yml`: lints and builds the dashboard, and builds all .NET projects
-- `agent-macos.yml`: builds and bundles the `.app`
-- `windows.yml`: runs `install.ps1` on a real Windows runner, starts the agent, and checks that events reach the API and the dashboard responds
+- `windows.yml`: builds the installer, installs it silently, starts the app, checks events and the dashboard end to end, then uninstalls
+- `agent-macos.yml`: builds the DMG, and checks that the bundled API starts and serves the dashboard
+- `release.yml`: on version tags, builds all downloads and publishes the GitHub Release
 
-## Repository layout
-
-```
-.
-├── apps/
-│   ├── agent-macos/        Swift menu bar agent (Swift Package; bundled into a .app)
-│   │   └── Sources/ActivityAgent/Monitors/   App, Idle, System, File, Input, Clipboard
-│   ├── agent-windows/      C# WinForms tray agent (.NET 10)
-│   │   ├── Monitors/       Foreground, Process, Idle, System, File, Input, Clipboard
-│   │   ├── Core/           local SQLite queue, syncer, settings, service supervisor, autostart
-│   │   └── Interop/        Win32 P/Invoke
-│   ├── api/                ASP.NET Core 10 minimal API + EF Core (SQLite) + SignalR hub
-│   └── web/                Next.js 16 dashboard
-├── packages/
-│   └── contracts/          shared C# contracts (upload format, event type names)
-├── scripts/
-│   ├── macos/              install.sh · uninstall.sh · build-agent.sh
-│   └── windows/            install.ps1 · uninstall.ps1 · build-agent.ps1
-├── docs/events.md          event reference
-├── ActivityLogger.slnx     .NET solution (api, agent-windows, contracts)
-└── package.json            npm workspaces + root scripts
-```
-
-## API
+### API
 
 | Method | Path | |
 |---|---|---|
-| `POST` | `/api/events` | Batch upload (`X-Api-Key` header). Duplicate event IDs are skipped. Format: [docs/events.md](docs/events.md#upload-format) |
-| `GET` | `/api/events?from&to&type&app&deviceId&q&beforeId&limit` | Events, newest first (`limit` ≤ 1000) |
-| `GET` | `/api/stats?from&to&deviceId` | Counts by type, time per app, events per hour (defaults to today) |
-| `GET` | `/api/devices` | Devices that have reported (name, user, platform, last seen) |
+| `GET` | `/` | Dashboard |
+| `POST` | `/api/events` | Batch upload (`X-Api-Key` header), deduplicated by event ID. Format: [docs/events.md](docs/events.md#upload-format) |
+| `GET` | `/api/events?from&to&type&app&deviceId&q&beforeId&limit` | Events, newest first |
+| `GET` | `/api/stats?from&to&deviceId` | Counts by type, time per app, events per hour |
+| `GET` | `/api/devices` | Devices that reported (name, user, platform, version) |
 | `GET` | `/api/health` | Liveness |
-| SignalR | `/hubs/activity` | Server → client messages: `events` (new events) and `device` (device updated) |
+| SignalR | `/hubs/activity` | Server → client messages: `events` and `device` |
 
 ## Roadmap: production and multiple users
 
-The local setup was built so that moving to a hosted backend is mostly configuration:
+Every event already carries a **device ID, user name and platform**. The dashboard can filter by device, the agents' API address is a setting, and the database uses EF Core migrations. Moving to a hosted backend therefore needs:
 
-- Every event already carries a **device ID, user name and platform**, and the dashboard can already filter by device.
-- The agents' API URL and key are **settings**, so pointing them at `https://activity.example.com` is a config change.
-- The database schema is managed by **EF Core migrations**.
-
-Next steps:
-1. **PostgreSQL** in production (`Npgsql.EntityFrameworkCore.PostgreSQL`), keeping SQLite for local use.
-2. **Device enrollment:** a token per device instead of the shared API key, and **sign-in** for the dashboard (organizations, users, roles).
+1. **PostgreSQL** in production, keeping SQLite for the local app.
+2. **Device enrollment** (a token per device) and **sign-in** for the dashboard (organizations, users, roles).
 3. **HTTPS**, and a SignalR backplane (Redis or Azure SignalR) to run several API instances.
-4. **Retention** policies and data export.
-5. **Signed installers:** a notarized `.pkg`/`.dmg` for macOS and a signed MSIX/MSI for Windows, instead of building from source.
+4. Retention policies and data export.
+5. **Signed and notarized** downloads.
 6. A clear **notice and consent** flow for people being monitored.

@@ -46,7 +46,7 @@ export default function Dashboard() {
       setDevices(dev);
       setError(null);
     } catch (e) {
-      setError(`Cannot reach the API at ${API_URL} (${e instanceof Error ? e.message : e})`);
+      setError(`Cannot reach the Activity Logger API${API_URL ? ` at ${API_URL}` : ""} (${e instanceof Error ? e.message : e})`);
     }
     void loadStats();
   }, [deviceId, loadStats]);
@@ -163,7 +163,7 @@ export default function Dashboard() {
 
       {error && (
         <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-          {error}. Start it with <code className="font-mono">./scripts/dev.sh</code> or <code className="font-mono">./scripts/install.sh</code>.
+          {error}. Make sure the Activity Logger app is running.
         </div>
       )}
 

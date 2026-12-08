@@ -19,3 +19,6 @@ apps/agent-windows/publish/
 # Next.js (build output; the monorepo tracing root also gets a .next/ cache)
 .next/
 next-env.d.ts
+
+# Packaged builds (DMG / installer)
+dist/

@@ -1,6 +1,6 @@
 {
   "name": "activity-logger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Activity logger for macOS and Windows: native agents, ASP.NET Core API, Next.js live dashboard",
   "workspaces": [
@@ -13,11 +13,11 @@
     "build": "npm run build:dotnet && npm run build:web",
     "build:dotnet": "dotnet build ActivityLogger.slnx",
     "build:web": "npm run build -w apps/web",
-    "build:agent:mac": "./scripts/macos/build-agent.sh",
-    "build:agent:windows": "powershell -ExecutionPolicy Bypass -File scripts/windows/build-agent.ps1",
     "lint": "npm run lint -w apps/web",
     "install:mac": "./scripts/macos/install.sh",
-    "install:windows": "powershell -ExecutionPolicy Bypass -File scripts/windows/install.ps1"
+    "install:windows": "powershell -ExecutionPolicy Bypass -File scripts/windows/install.ps1",
+    "package:mac": "./scripts/macos/build-dmg.sh",
+    "package:windows": "powershell -ExecutionPolicy Bypass -File scripts/windows/build-installer.ps1"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
