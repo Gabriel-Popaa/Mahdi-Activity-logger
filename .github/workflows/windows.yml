@@ -1,0 +1,60 @@
+name: Windows (install + end-to-end)
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "packages/**", "scripts/windows/**", "package*.json", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["apps/**", "packages/**", "scripts/windows/**", "package*.json", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+jobs:
+  install-and-smoke-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install (scripts/windows/install.ps1)
+        shell: powershell
+        run: .\scripts\windows\install.ps1 -NoStart
+
+      - name: Start agent and verify events reach the API
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\ActivityLogger\ActivityLogger.exe'
+          Start-Process $exe
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 2
+            try {
+              $events = @(Invoke-RestMethod 'http://localhost:5080/api/events?type=agent_started')
+              if ($events.Count -gt 0) { $ok = $true; break }
+            } catch { }
+          }
+          Get-ChildItem (Join-Path $env:LOCALAPPDATA 'ActivityLogger\logs') -ErrorAction SilentlyContinue |
+            ForEach-Object { "==== $($_.Name)"; Get-Content $_.FullName -Tail 40 }
+          if (-not $ok) { throw 'The agent did not deliver events to the API.' }
+
+          $devices = @(Invoke-RestMethod 'http://localhost:5080/api/devices')
+          $devices | Format-List
+          if ($devices[0].platform -ne 'windows') { throw "Expected platform 'windows', got '$($devices[0].platform)'." }
+
+          for ($i = 0; $i -lt 30; $i++) {
+            try { if ((Invoke-WebRequest 'http://localhost:3000' -UseBasicParsing).StatusCode -eq 200) { 'Dashboard OK'; exit 0 } } catch { }
+            Start-Sleep -Seconds 2
+          }
+          throw 'Dashboard did not respond on :3000.'
+
+      - name: Upload agent
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: activity-logger-windows
+          path: ${{ env.LOCALAPPDATA }}\Programs\ActivityLogger\ActivityLogger.exe

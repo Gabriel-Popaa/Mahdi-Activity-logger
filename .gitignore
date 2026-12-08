@@ -1,15 +1,21 @@
 .DS_Store
+node_modules/
 *.db
 *.db-shm
 *.db-wal
 
-# Swift agent
-agent/.build/
-agent/build/
-agent/.swiftpm/
+# Swift (macOS agent)
+apps/agent-macos/.build/
+apps/agent-macos/build/
+apps/agent-macos/.swiftpm/
 
 # .NET
-backend/**/bin/
-backend/**/obj/
+**/bin/
+**/obj/
+apps/agent-windows/publish/
 *.user
 .vs/
+
+# Next.js (build output; the monorepo tracing root also gets a .next/ cache)
+.next/
+next-env.d.ts

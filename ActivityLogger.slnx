@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/apps/">
+    <Project Path="apps/api/ActivityLogger.Api.csproj" />
+    <Project Path="apps/agent-windows/ActivityLogger.Agent.Windows.csproj" />
+  </Folder>
+  <Folder Name="/packages/">
+    <Project Path="packages/contracts/ActivityLogger.Contracts.csproj" />
+  </Folder>
+</Solution>

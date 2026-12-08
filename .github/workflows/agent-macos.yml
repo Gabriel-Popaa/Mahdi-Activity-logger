@@ -1,0 +1,20 @@
+name: macOS agent
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/agent-macos/**", "scripts/macos/**", ".github/workflows/agent-macos.yml"]
+  pull_request:
+    paths: ["apps/agent-macos/**", "scripts/macos/**", ".github/workflows/agent-macos.yml"]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and bundle Activity Logger.app
+        run: ./scripts/macos/build-agent.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: activity-logger-macos
+          path: apps/agent-macos/build/
