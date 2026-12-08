@@ -21,9 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var trustTimer: Timer?
     private let apiSupervisor = ApiSupervisor()
     private var wasTrusted = AXIsProcessTrusted()
-    private let statusModel = StatusModel()
-    private var statusWindow: StatusWindowController!
+    private var mainWindow: DashboardWindowController!
     private var refreshTimer: Timer?
+    private var updateTimer: Timer?
+    /// Newer version on GitHub Releases, if the last check found one.
+    private var availableUpdate: String?
 
     /// True when macOS started us at login (then we stay quietly in the menu bar).
     private var launchedAsLoginItem: Bool {
@@ -86,26 +88,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        statusWindow = StatusWindowController(model: statusModel, actions: StatusActions(
+        mainWindow = DashboardWindowController(actions: NativeActions(
             togglePause: { [weak self] in self?.togglePause() },
-            openDashboard: { [weak self] in self?.openDashboard() },
-            grantAccessibility: { [weak self] in self?.requestAccessibility() },
             toggleLaunchAtLogin: { [weak self] in self?.toggleLoginItem() },
-            showDataFolder: { [weak self] in self?.openDataFolder() },
-            quit: { NSApp.terminate(nil) }))
+            grantAccessibility: { [weak self] in self?.requestAccessibility() },
+            showDataFolder: { [weak self] in self?.openDataFolder() }),
+            state: { [weak self] in self?.nativeState() ?? [:] })
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            guard let self, self.statusWindow.isVisible else { return }
-            self.refreshStatus()
+            self?.mainWindow.pushState()
+        }
+        // Look for a newer release shortly after launch, then every 6 hours.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in self?.checkForUpdates() }
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { [weak self] _ in
+            self?.checkForUpdates()
         }
 
         // Apply data-source toggles live when changed from the app's settings UI.
         NotificationCenter.default.addObserver(forName: Self.settingsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.applyDataSourceSettings()
-            self?.refreshStatus()
+            self?.mainWindow?.pushState()
         }
 
         let atLogin = launchedAsLoginItem
-        if !atLogin { showStatusWindow() }
+        if !atLogin { showMainWindow() }
         if !AXIsProcessTrusted() && !atLogin { requestAccessibility() }
     }
 
@@ -149,25 +154,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }.resume()
     }
 
-    /// Opening the app again (Finder, Spotlight, Launchpad) while it runs shows the status window.
+    /// Opening the app again (Finder, Spotlight, Launchpad, Dock) while it runs shows the main window.
+    /// The menu bar icon can be hidden (e.g. behind the notch), so the app must stay reachable without it.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        showStatusWindow()
+        showMainWindow()
         return true
     }
 
-    private func showStatusWindow() {
-        refreshStatus()
-        statusWindow.show()
+    private func showMainWindow(page: String? = nil) {
+        mainWindow.show(page: page)
     }
 
-    private func refreshStatus() {
-        statusModel.recording = !recorder.paused
-        statusModel.currentApp = appMonitor.currentApp
-        statusModel.eventsToday = store.count(since: Calendar.current.startOfDay(for: Date()))
-        statusModel.pending = store.pendingCount()
-        statusModel.syncError = syncer.lastError
-        statusModel.accessibility = AXIsProcessTrusted()
-        statusModel.launchAtLogin = SMAppService.mainApp.status == .enabled
+    /// What the page shows for "this device" (NativeState in apps/web/src/lib/native.ts).
+    private func nativeState() -> [String: Any] {
+        var s: [String: Any] = [
+            "platform": "macos",
+            "agentVersion": Config.agentVersion,
+            "recording": !recorder.paused,
+            "eventsToday": store.count(since: Calendar.current.startOfDay(for: Date())),
+            "pending": store.pendingCount(),
+            "accessibility": AXIsProcessTrusted(),
+            "launchAtLogin": SMAppService.mainApp.status == .enabled,
+            "settings": DataSourceSettings.current,
+        ]
+        if let app = appMonitor.currentApp { s["currentApp"] = app }
+        if let err = syncer.lastError { s["syncError"] = err }
+        return s
+    }
+
+    /// Asks the bundled API (which asks GitHub Releases) whether a newer version exists.
+    private func checkForUpdates() {
+        var req = URLRequest(url: Config.apiURL.appendingPathComponent("api/updates"))
+        req.timeoutInterval = 15
+        URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+            guard let data, let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            let latest = (obj["updateAvailable"] as? Bool == true) ? obj["latestVersion"] as? String : nil
+            DispatchQueue.main.async { self?.availableUpdate = latest }
+        }.resume()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -218,9 +241,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        if let version = availableUpdate {
+            menu.addItem(item("⬆ Update Available: \(version)…", #selector(showUpdates), ""))
+            menu.addItem(.separator())
+        }
         menu.addItem(item(recorder.paused ? "Resume Recording" : "Pause Recording", #selector(togglePause), "p"))
-        menu.addItem(item("Open Dashboard", #selector(openDashboard), "d"))
-        menu.addItem(item("Show Status Window…", #selector(showStatusWindowAction), ""))
+        menu.addItem(item("Open Activity Logger", #selector(showMainWindowAction), "o"))
+        menu.addItem(item("Open in Browser", #selector(openDashboard), "d"))
+        menu.addItem(item("Check for Updates…", #selector(showUpdates), "u"))
         menu.addItem(item("Show Data Folder", #selector(openDataFolder), ""))
         menu.addItem(.separator())
 
@@ -277,7 +305,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         UserDefaults.standard.set(value, forKey: key)
         applyDataSourceSettings()
         NotificationCenter.default.post(name: Self.settingsChanged, object: nil)
-        refreshStatus()
+        mainWindow?.pushState()
     }
 
     @objc private func toggleMetrics() { setFlag("collectSystemMetrics", !Config.collectSystemMetrics) }
@@ -323,10 +351,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             recorder.paused = true
         }
         updateIcon()
-        refreshStatus()
+        mainWindow?.pushState()
     }
 
-    @objc private func showStatusWindowAction() { showStatusWindow() }
+    @objc private func showMainWindowAction() { showMainWindow() }
+
+    @objc private func showUpdates() {
+        showMainWindow(page: "updates")
+        checkForUpdates()
+    }
 
     @objc private func openDashboard() { NSWorkspace.shared.open(Config.dashboardURL) }
 
@@ -347,6 +380,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch {
             NSLog("[ActivityAgent] Login item: %@", error.localizedDescription)
         }
-        refreshStatus()
+        mainWindow?.pushState()
     }
 }

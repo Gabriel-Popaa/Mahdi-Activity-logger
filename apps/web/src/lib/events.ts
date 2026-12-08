@@ -1,33 +1,32 @@
 import type { ActivityEvent } from "./api";
 
 export type Category =
-  | "apps" | "windows" | "files" | "system" | "input" | "clipboard"
-  | "terminal" | "browser" | "editor" | "network";
+  | "apps" | "windows" | "files" | "terminal" | "browser" | "editor" | "network" | "input" | "clipboard" | "system";
 
 export const CATEGORIES: { id: Category; label: string; color: string }[] = [
-  { id: "apps", label: "Apps", color: "#60a5fa" },
-  { id: "windows", label: "Windows", color: "#a78bfa" },
-  { id: "browser", label: "Browser", color: "#38bdf8" },
+  { id: "apps", label: "Apps", color: "#ffc94d" },
+  { id: "windows", label: "Windows", color: "#c4a7ff" },
+  { id: "files", label: "Files", color: "#5eead4" },
+  { id: "terminal", label: "Terminal", color: "#a3e635" },
+  { id: "browser", label: "Browser", color: "#7dd3fc" },
   { id: "editor", label: "Editor", color: "#818cf8" },
-  { id: "terminal", label: "Terminal", color: "#2dd4bf" },
-  { id: "files", label: "Files", color: "#34d399" },
   { id: "network", label: "Network", color: "#fb923c" },
-  { id: "input", label: "Input", color: "#fbbf24" },
-  { id: "clipboard", label: "Clipboard", color: "#f472b6" },
-  { id: "system", label: "System", color: "#94a3b8" },
+  { id: "input", label: "Input", color: "#fde68a" },
+  { id: "clipboard", label: "Clipboard", color: "#f9a8d4" },
+  { id: "system", label: "System", color: "#a8a29e" },
 ];
 
-/** High-frequency telemetry shown on the System panel, not in the live feed. */
-export const HIDDEN_FROM_FEED = new Set(["system_metrics"]);
+/** Sampled every few seconds: charted on the System page, kept out of the live feed. */
+export const HIGH_FREQUENCY = new Set(["system_metrics"]);
 
 export function categoryOf(type: string): Category {
   if (type.startsWith("app_")) return "apps";
   if (type === "window_changed") return "windows";
+  if (type.startsWith("file_")) return "files";
+  if (type === "terminal_command") return "terminal";
   if (type === "browser_navigation") return "browser";
   if (type === "editor_activity") return "editor";
-  if (type === "terminal_command") return "terminal";
   if (type === "network_connection") return "network";
-  if (type.startsWith("file_")) return "files";
   if (type === "input_activity") return "input";
   if (type === "clipboard_copy") return "clipboard";
   return "system";
@@ -47,17 +46,17 @@ const LABELS: Record<string, string> = {
   file_renamed: "Renamed / moved",
   input_activity: "Input",
   clipboard_copy: "Copied",
-  terminal_command: "Ran",
+  terminal_command: "Ran command",
   browser_navigation: "Visited",
   editor_activity: "Edited",
   network_connection: "Connected to",
-  system_metrics: "System",
+  system_metrics: "System sample",
   idle_start: "Went idle",
   idle_end: "Back from idle",
   screen_locked: "Screen locked",
   screen_unlocked: "Screen unlocked",
-  system_sleep: "Mac went to sleep",
-  system_wake: "Mac woke up",
+  system_sleep: "Went to sleep",
+  system_wake: "Woke up",
   display_sleep: "Display off",
   display_wake: "Display on",
   session_inactive: "Switched user away",
@@ -88,18 +87,18 @@ export function describe(e: ActivityEvent): string {
     case "terminal_command":
       return e.title ?? "";
     case "browser_navigation":
-      return (d.domain as string) ?? e.title ?? e.path ?? "";
+      return e.title || String(d.domain ?? d.url ?? e.path ?? "");
     case "editor_activity":
-      return `${e.title ?? ""}${d.language ? ` · ${d.language}` : ""}${d.project ? ` · ${d.project}` : ""}`;
+      return shortPath(e.title ?? e.path ?? "");
     case "network_connection":
-      return `${e.app ?? ""} → ${e.title ?? ""}${d.service ? ` (${d.service})` : ""}`;
+      return e.title ?? `${d.host ?? ""}${d.port ? `:${d.port}` : ""}`;
     default:
       return e.app ?? "";
   }
 }
 
 export function shortPath(p: string) {
-  return p.replace(/^\/Users\/[^/]+/, "~");
+  return p.replace(/^\/Users\/[^/]+/, "~").replace(/^[A-Za-z]:\\Users\\[^\\]+/, "~");
 }
 
 export function formatDuration(ms?: number | null) {
