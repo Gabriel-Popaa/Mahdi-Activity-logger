@@ -5,6 +5,10 @@
 #ifndef AppVersion
   #define AppVersion "0.3.0"
 #endif
+#ifndef NumericVersion
+  ; Windows file-version fields accept digits only (no "-beta" suffix).
+  #define NumericVersion AppVersion
+#endif
 #ifndef Arch
   #define Arch "x64"
 #endif
@@ -27,7 +31,7 @@ AppVerName={#AppName} {#AppVersion}
 AppPublisher=Activity Logger
 AppPublisherURL=https://github.com/Gabriel-Popaa/Mahdi-Activity-logger
 AppSupportURL=https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/issues
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
 ; Per-user install: no administrator rights, no UAC prompt.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\ActivityLogger

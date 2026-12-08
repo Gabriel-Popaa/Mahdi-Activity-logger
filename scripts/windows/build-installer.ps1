@@ -75,7 +75,8 @@ Invoke-Checked 'Agent publish' {
 
 Write-Host "-> [4/4] Installer (Inno Setup)" -ForegroundColor Cyan
 Invoke-Checked 'Inno Setup' {
-    & $iscc /Qp "/DAppVersion=$Version" "/DArch=$Arch" "/DStageDir=$Stage" "/DOutputDir=$Dist" `
+    $numeric = ($Version -split '[-+]')[0]
+    & $iscc /Qp "/DAppVersion=$Version" "/DNumericVersion=$numeric" "/DArch=$Arch" "/DStageDir=$Stage" "/DOutputDir=$Dist" `
         (Join-Path $Root 'installer\windows\ActivityLogger.iss')
 }
 
