@@ -1,0 +1,15 @@
+.DS_Store
+*.db
+*.db-shm
+*.db-wal
+
+# Swift agent
+agent/.build/
+agent/build/
+agent/.swiftpm/
+
+# .NET
+backend/**/bin/
+backend/**/obj/
+*.user
+.vs/

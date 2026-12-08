@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Builds agent/build/Activity Logger.app from the Swift package.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+AGENT="$ROOT/agent"
+APP="$AGENT/build/Activity Logger.app"
+
+echo "→ Building Swift agent (release)…"
+swift build -c release --package-path "$AGENT"
+BIN="$(swift build -c release --package-path "$AGENT" --show-bin-path)/ActivityAgent"
+
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/ActivityAgent"
+cp "$AGENT/Resources/Info.plist" "$APP/Contents/Info.plist"
+
+# Use a real certificate if you have one (keeps Accessibility permission across rebuilds):
+#   CODESIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./scripts/build-agent.sh
+IDENTITY="${CODESIGN_IDENTITY:--}"
+codesign --force --deep --options runtime --sign "$IDENTITY" "$APP"
+echo "✓ Built: $APP (signed with: $IDENTITY)"
