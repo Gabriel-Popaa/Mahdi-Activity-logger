@@ -1,0 +1,30 @@
+{
+  "name": "activity-logger-vscode",
+  "displayName": "Activity Logger — VS Code",
+  "description": "Records which file/language/project you are editing to your local Activity Logger. Stays on your computer.",
+  "version": "0.3.0",
+  "publisher": "activity-logger",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "Activity Logger",
+      "properties": {
+        "activityLogger.enabled": {
+          "type": "boolean", "default": true,
+          "description": "Record editor activity (active file, language, project) to the local Activity Logger."
+        },
+        "activityLogger.apiUrl": {
+          "type": "string", "default": "http://localhost:5080",
+          "description": "Local Activity Logger API address."
+        },
+        "activityLogger.recordFilePaths": {
+          "type": "boolean", "default": true,
+          "description": "Include the full file path. Turn off to record only the file name and language."
+        }
+      }
+    }
+  }
+}

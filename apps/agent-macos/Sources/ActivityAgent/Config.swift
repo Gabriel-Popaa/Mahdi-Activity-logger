@@ -46,6 +46,34 @@ enum Config {
         "com.bitwarden.desktop",
     ]
 
+    // MARK: Optional data sources (toggle with `defaults write com.activitylogger.agent <key> -bool true/false`)
+
+    private static func flag(_ key: String, default def: Bool) -> Bool {
+        defaults.object(forKey: key) == nil ? def : defaults.bool(forKey: key)
+    }
+
+    /// System hardware stats (CPU/RAM/disk/GPU/temp/network). On by default — no privacy concern.
+    static var collectSystemMetrics: Bool { flag("collectSystemMetrics", default: true) }
+    static var metricsInterval: TimeInterval {
+        let v = defaults.double(forKey: "metricsIntervalSeconds"); return v > 0 ? v : 10
+    }
+
+    /// Terminal commands via shell integration (reads the spool file the shell hook writes). Opt-in.
+    static var collectTerminal: Bool { flag("collectTerminal", default: false) }
+    /// Redact values that look like secrets (tokens, passwords) from recorded commands.
+    static var redactTerminal: Bool { flag("redactTerminal", default: true) }
+    static var terminalSpool: URL { dataDirectory.appendingPathComponent("terminal-spool.jsonl") }
+
+    /// Network connection metadata (which host/app; never content). Opt-in.
+    static var collectNetwork: Bool { flag("collectNetwork", default: false) }
+    static var networkInterval: TimeInterval {
+        let v = defaults.double(forKey: "networkIntervalSeconds"); return v > 0 ? v : 30
+    }
+
+    /// Accept events from the browser / VS Code extensions (served by the local API). On by default,
+    /// but inert unless you install an extension.
+    static var collectExtensions: Bool { flag("collectExtensions", default: true) }
+
     static var deviceId: String {
         if let id = defaults.string(forKey: "deviceId") { return id }
         let id = UUID().uuidString

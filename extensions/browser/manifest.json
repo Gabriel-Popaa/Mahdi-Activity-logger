@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Activity Logger — Browser",
+  "version": "0.3.0",
+  "description": "Records the pages you visit (URL + title) to your local Activity Logger. Everything stays on your computer.",
+  "permissions": ["tabs", "idle", "storage"],
+  "host_permissions": ["http://localhost:5080/*", "http://127.0.0.1:5080/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Activity Logger", "default_popup": "popup.html" },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

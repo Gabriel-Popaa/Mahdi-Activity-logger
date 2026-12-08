@@ -20,6 +20,23 @@ public sealed class AgentConfig
     /// <summary>Start and keep alive the local API (bundled next to the agent, or as listed in services.json).</summary>
     public bool ManageLocalServices { get; init; } = true;
 
+    // Optional data sources. System stats on by default (no privacy concern); the rest opt-in.
+    public bool CollectSystemMetrics { get; init; } = true;
+    public bool CollectTerminal { get; init; }
+    public bool CollectNetwork { get; init; }
+    public bool CollectExtensions { get; init; } = true;
+    public bool RedactTerminal { get; init; } = true;
+    public double MetricsIntervalSeconds { get; init; } = 10;
+    public double NetworkIntervalSeconds { get; init; } = 30;
+
+    public static string TerminalSpool => Path.Combine(DataDirectory, "terminal-spool.jsonl");
+
+    /// <summary>Raised when settings are changed from the app's UI, so monitors re-apply without a restart.</summary>
+    public static event Action? SettingsChanged;
+    public static void RaiseSettingsChanged() => SettingsChanged?.Invoke();
+    /// <summary>Alias kept so the shared-UI session's DataSourceSettings can trigger live re-apply too.</summary>
+    public static void NotifySettingsChanged() => SettingsChanged?.Invoke();
+
     public static string DataDirectory { get; } = CreateDataDirectory();
 
     public IReadOnlyList<string> Folders => WatchedFolders is { Count: > 0 } f ? f :
@@ -56,6 +73,13 @@ public sealed class AgentConfig
             IdleThresholdSeconds = cfg.IdleThresholdSeconds > 0 ? cfg.IdleThresholdSeconds : 120,
             WatchedFolders = cfg.WatchedFolders,
             ManageLocalServices = cfg.ManageLocalServices,
+            CollectSystemMetrics = cfg.CollectSystemMetrics,
+            CollectTerminal = cfg.CollectTerminal,
+            CollectNetwork = cfg.CollectNetwork,
+            CollectExtensions = cfg.CollectExtensions,
+            RedactTerminal = cfg.RedactTerminal,
+            MetricsIntervalSeconds = cfg.MetricsIntervalSeconds > 0 ? cfg.MetricsIntervalSeconds : 10,
+            NetworkIntervalSeconds = cfg.NetworkIntervalSeconds > 0 ? cfg.NetworkIntervalSeconds : 30,
         };
     }
 

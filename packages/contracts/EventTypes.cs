@@ -32,9 +32,27 @@ public static class EventTypes
     public const string SessionInactive = "session_inactive";
     public const string SessionActive = "session_active";
 
+    // Terminal (opt-in shell integration; commands may be redacted)
+    public const string TerminalCommand = "terminal_command";
+
+    // Browser (opt-in extension; active tab URL + title)
+    public const string BrowserNavigation = "browser_navigation";
+
+    // Editor (opt-in VS Code extension; active file / language / project)
+    public const string EditorActivity = "editor_activity";
+
+    // System hardware metrics (periodic sample: cpu/ram/disk/gpu/temp/net)
+    public const string SystemMetrics = "system_metrics";
+
+    // Network connection metadata (which host/app; never content)
+    public const string NetworkConnection = "network_connection";
+
     // Agent lifecycle
     public const string AgentStarted = "agent_started";
     public const string AgentStopped = "agent_stopped";
     public const string RecordingPaused = "recording_paused";
     public const string RecordingResumed = "recording_resumed";
+
+    /// <summary>High-frequency telemetry kept out of the main live feed (shown on their own tabs).</summary>
+    public static readonly HashSet<string> HighFrequency = new() { SystemMetrics };
 }

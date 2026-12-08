@@ -59,41 +59,10 @@ public static class ActivityEndpoints
         device.AgentVersion = batch.AgentVersion;
         device.LastSeen = now;
 
-        // Skip events we already stored (agent retries after network errors).
-        var ids = batch.Events.Select(e => e.Id).Distinct().ToList();
-        var existing = await db.Events.Where(e => ids.Contains(e.ClientId))
-            .Select(e => e.ClientId).ToListAsync();
-        var seen = existing.ToHashSet();
-
-        var fresh = new List<ActivityEvent>();
-        foreach (var e in batch.Events)
-        {
-            if (!seen.Add(e.Id) || string.IsNullOrWhiteSpace(e.Type)) continue;
-            fresh.Add(new ActivityEvent
-            {
-                ClientId = e.Id,
-                DeviceId = batch.DeviceId,
-                Type = e.Type,
-                Timestamp = e.Timestamp.ToUniversalTime(),
-                App = e.App,
-                BundleId = e.BundleId,
-                Title = e.Title,
-                Path = e.Path,
-                DurationMs = e.DurationMs,
-                Detail = e.Detail is { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined } d
-                    ? d.GetRawText() : null,
-                ReceivedAt = now,
-            });
-        }
-
-        db.Events.AddRange(fresh);
-        await db.SaveChangesAsync();
-
-        if (fresh.Count > 0)
-            await hub.Clients.All.SendAsync("events", fresh.OrderBy(e => e.Timestamp).Select(EventDto.From));
+        var (accepted, duplicates) = await EventIngestion.InsertAsync(db, hub, batch.DeviceId, batch.Events);
         await hub.Clients.All.SendAsync("device", device);
 
-        return Results.Ok(new { accepted = fresh.Count, duplicates = batch.Events.Count - fresh.Count });
+        return Results.Ok(new { accepted, duplicates });
     }
 
     private static async Task<IResult> Query(

@@ -13,6 +13,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var fileMonitor: FileMonitor!
     private var inputMonitor: InputMonitor!
     private var clipboardMonitor: ClipboardMonitor!
+    private var metricsMonitor: SystemMetricsMonitor!
+    private var terminalMonitor: TerminalSpoolMonitor!
+    private var networkMonitor: NetworkMonitor!
+    private var metricsRunning = false, terminalRunning = false, networkRunning = false
+    private var registerTimer: Timer?
     private var trustTimer: Timer?
     private let apiSupervisor = ApiSupervisor()
     private var wasTrusted = AXIsProcessTrusted()
@@ -43,6 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fileMonitor = FileMonitor(recorder: recorder)
         inputMonitor = InputMonitor(recorder: recorder)
         clipboardMonitor = ClipboardMonitor(recorder: recorder)
+        metricsMonitor = SystemMetricsMonitor(recorder: recorder)
+        terminalMonitor = TerminalSpoolMonitor(recorder: recorder)
+        networkMonitor = NetworkMonitor(recorder: recorder)
 
         idleMonitor.onIdle = { [weak self] since in self?.appMonitor.suspend("idle", at: since) }
         idleMonitor.onActive = { [weak self] in self?.appMonitor.resume("idle") }
@@ -63,7 +71,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fileMonitor.start(paths: Config.watchedFolders)
         inputMonitor.start()
         clipboardMonitor.start()
+        applyDataSourceSettings()
         syncer.start()
+        startLocalDeviceRegistration()
 
         // Pick up Accessibility permission without needing a restart.
         trustTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
@@ -88,9 +98,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.refreshStatus()
         }
 
+        // Apply data-source toggles live when changed from the app's settings UI.
+        NotificationCenter.default.addObserver(forName: Self.settingsChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.applyDataSourceSettings()
+            self?.refreshStatus()
+        }
+
         let atLogin = launchedAsLoginItem
         if !atLogin { showStatusWindow() }
         if !AXIsProcessTrusted() && !atLogin { requestAccessibility() }
+    }
+
+    static let settingsChanged = Notification.Name("ActivityLoggerSettingsChanged")
+
+    /// Starts/stops the optional monitors to match the current settings (idempotent).
+    private func applyDataSourceSettings() {
+        if Config.collectSystemMetrics != metricsRunning {
+            metricsRunning = Config.collectSystemMetrics
+            metricsRunning ? metricsMonitor.start() : metricsMonitor.stop()
+        }
+        if Config.collectTerminal != terminalRunning {
+            terminalRunning = Config.collectTerminal
+            terminalRunning ? terminalMonitor.start() : terminalMonitor.stop()
+        }
+        if Config.collectNetwork != networkRunning {
+            networkRunning = Config.collectNetwork
+            networkRunning ? networkMonitor.start() : networkMonitor.stop()
+        }
+    }
+
+    /// Tells the local API which device is "this machine", so the browser/VS Code extensions
+    /// (which cannot know a device id) attribute their events correctly. Retries until the API is up.
+    private func startLocalDeviceRegistration() {
+        registerLocalDevice(nil)
+        registerTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] t in
+            self?.registerLocalDevice(t)
+        }
+    }
+
+    private func registerLocalDevice(_ timer: Timer?) {
+        var req = URLRequest(url: Config.apiURL.appendingPathComponent("api/local/device"))
+        req.httpMethod = "POST"
+        req.timeoutInterval = 5
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["deviceId": Config.deviceId])
+        URLSession.shared.dataTask(with: req) { _, resp, _ in
+            if (resp as? HTTPURLResponse)?.statusCode == 200 {
+                DispatchQueue.main.async { timer?.invalidate(); self.registerTimer = nil }
+            }
+        }.resume()
     }
 
     /// Opening the app again (Finder, Spotlight, Launchpad) while it runs shows the status window.
@@ -121,6 +177,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         fileMonitor.stop()
         recorder.record(AgentEvent(type: "agent_stopped"))
         syncer.flush()
+        metricsMonitor?.stop()
+        terminalMonitor?.stop()
+        networkMonitor?.stop()
+        registerTimer?.invalidate()
         apiSupervisor.stop()
     }
 
@@ -172,6 +232,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let login = item("Launch at Login", #selector(toggleLoginItem), "")
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
+
+        menu.addItem(.separator())
+        let sources = NSMenu()
+        sources.addItem(info("What to record — stored locally only", bold: true))
+        sources.addItem(toggle("System stats (CPU, RAM, disk, network)", Config.collectSystemMetrics, #selector(toggleMetrics)))
+        sources.addItem(toggle("Terminal commands (needs shell setup)", Config.collectTerminal, #selector(toggleTerminal)))
+        sources.addItem(toggle("Network connections (which apps/hosts)", Config.collectNetwork, #selector(toggleNetwork)))
+        sources.addItem(toggle("Browser & VS Code (needs extensions)", Config.collectExtensions, #selector(toggleExtensions)))
+        sources.addItem(.separator())
+        sources.addItem(toggle("Hide secrets in terminal commands", Config.redactTerminal, #selector(toggleRedact)))
+        sources.addItem(.separator())
+        sources.addItem(item("Install Terminal Integration…", #selector(installTerminalIntegration), ""))
+        sources.addItem(item("Get the Browser / VS Code extensions…", #selector(openExtensionsHelp), ""))
+        let sourcesItem = NSMenuItem(title: "Data Sources", action: nil, keyEquivalent: "")
+        sourcesItem.submenu = sources
+        menu.addItem(sourcesItem)
+
         menu.addItem(.separator())
         menu.addItem(item("Quit Activity Logger", #selector(NSApplication.terminate(_:)), "q"))
     }
@@ -187,6 +264,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let i = NSMenuItem(title: title, action: action, keyEquivalent: key)
         i.target = action == #selector(NSApplication.terminate(_:)) ? NSApp : self
         return i
+    }
+
+    private func toggle(_ title: String, _ on: Bool, _ action: Selector) -> NSMenuItem {
+        let i = NSMenuItem(title: title, action: action, keyEquivalent: "")
+        i.target = self
+        i.state = on ? .on : .off
+        return i
+    }
+
+    private func setFlag(_ key: String, _ value: Bool) {
+        UserDefaults.standard.set(value, forKey: key)
+        applyDataSourceSettings()
+        NotificationCenter.default.post(name: Self.settingsChanged, object: nil)
+        refreshStatus()
+    }
+
+    @objc private func toggleMetrics() { setFlag("collectSystemMetrics", !Config.collectSystemMetrics) }
+    @objc private func toggleNetwork() { setFlag("collectNetwork", !Config.collectNetwork) }
+    @objc private func toggleExtensions() {
+        setFlag("collectExtensions", !Config.collectExtensions)
+        if Config.collectExtensions { openExtensionsHelp() }
+    }
+    @objc private func toggleRedact() { setFlag("redactTerminal", !Config.redactTerminal) }
+    @objc private func toggleTerminal() {
+        let newValue = !Config.collectTerminal
+        setFlag("collectTerminal", newValue)
+        if newValue && !ShellIntegration.isInstalled { installTerminalIntegration() }
+    }
+
+    @objc private func installTerminalIntegration() {
+        let result = ShellIntegration.install()
+        if !Config.collectTerminal { setFlag("collectTerminal", true) }
+        let alert = NSAlert()
+        alert.messageText = result.ok ? "Terminal integration installed" : "Couldn't finish setup"
+        alert.informativeText = result.message
+        alert.addButton(withTitle: "OK")
+        if result.ok { alert.addButton(withTitle: "Remove") }
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertSecondButtonReturn { _ = ShellIntegration.uninstall() }
+    }
+
+    @objc private func openExtensionsHelp() {
+        NSWorkspace.shared.open(URL(string: "https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/tree/main/extensions")!)
     }
 
     // MARK: Actions

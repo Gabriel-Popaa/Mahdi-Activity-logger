@@ -102,4 +102,43 @@ internal static class Native
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern uint RegisterClipboardFormat(string name);
+
+    // ---- Memory ----
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MEMORYSTATUSEX
+    {
+        public uint dwLength;
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys, ullAvailPhys;
+        public ulong ullTotalPageFile, ullAvailPageFile;
+        public ulong ullTotalVirtual, ullAvailVirtual, ullAvailExtendedVirtual;
+    }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX buffer);
+
+    // ---- CPU time (for system-wide CPU %) ----
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FILETIME { public uint Low; public uint High; public ulong Value => ((ulong)High << 32) | Low; }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool GetSystemTimes(out FILETIME idle, out FILETIME kernel, out FILETIME user);
+
+    // ---- TCP connection table (network metadata only) ----
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MIB_TCPROW_OWNER_PID
+    {
+        public uint state;
+        public uint localAddr;
+        public uint localPort;   // network byte order, high 16 bits
+        public uint remoteAddr;
+        public uint remotePort;  // network byte order, high 16 bits
+        public uint owningPid;
+    }
+
+    public const int AF_INET = 2;
+    public const int TCP_TABLE_OWNER_PID_ALL = 5;
+    public const uint MIB_TCP_STATE_ESTAB = 5;
+
+    [DllImport("iphlpapi.dll", SetLastError = true)]
+    public static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool order, int af, int tableClass, int reserved);
 }

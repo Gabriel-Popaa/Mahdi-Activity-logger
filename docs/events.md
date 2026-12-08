@@ -55,6 +55,18 @@ Every agent (macOS and Windows) writes the same event types, with the same field
 | `agent_started` / `agent_stopped` | | `version`, `platform` | | |
 | `recording_paused` / `recording_resumed` | | | menu bar | tray menu |
 
+### Optional sources (opt-in; off by default except system stats)
+
+| Type | Fields used | `detail` | macOS source | Windows source |
+|---|---|---|---|---|
+| `system_metrics` | | `cpuPct`, `memUsedPct`, `memUsedMb`, `memTotalMb`, `disks[]`, `netRxKbps`, `netTxKbps`, `thermal`/`gpuPct`, `cpuTempC`, `gpuTempC`, `fanRpm`, `batteryPct`, `charging` | `host_processor_info`, `host_statistics64`, `getifaddrs`, IOKit power, thermal state | `GetSystemTimes`, `GlobalMemoryStatusEx`, `DriveInfo`, `NetworkInterface`, LibreHardwareMonitor (GPU/temp/fan) |
+| `terminal_command` | app (shell), title (command, redacted), path (cwd), durationMs | `exit`, `shell`, `source` (vscode) | zsh/bash hook → spool file → agent | PowerShell profile hook → spool file → agent |
+| `browser_navigation` | app (browser), title (page), path (url) | `domain`, `incognito` | browser extension → `/api/local/events` | same |
+| `editor_activity` | app (VS Code), title (file), path | `language`, `project`, `lines` | VS Code extension → `/api/local/events` | same |
+| `network_connection` | app, title (`host:port`) | `host`, `port`, `proto`, `service` | `lsof` sample (metadata only) | `GetExtendedTcpTable` (metadata only) |
+
+`system_metrics` is sampled every ~10 s and kept out of the live feed (it has its own System panel). Terminal commands have secrets redacted before storage when `redactTerminal` is on (the default). Each optional source is toggled from the app's **Data Sources** menu; the keys are `collectSystemMetrics`, `collectTerminal`, `collectNetwork`, `collectExtensions`, `redactTerminal`, `metricsIntervalSeconds`, `networkIntervalSeconds` (macOS: `defaults`; Windows: `agent-settings.json`).
+
 ## How app time (`app_session`) is calculated
 
 ```
@@ -73,4 +85,11 @@ A session also ends when you lock the screen, the Mac or PC sleeps, you switch u
 - Clipboard contents. Only the *kind* is checked: the macOS agent reads the pasteboard's type list, and the Windows agent calls `IsClipboardFormatAvailable` without opening the clipboard.
 - Copies that password managers mark as private. macOS: `org.nspasteboard.ConcealedType` / `TransientType`. Windows: `ExcludeClipboardContentFromMonitorProcessing` / `Clipboard Viewer Ignore`.
 - Window titles of password managers and credential prompts. macOS: Keychain Access, Passwords, 1Password, Bitwarden. Windows: KeePass, KeePassXC, 1Password, Bitwarden, the credential UI and the lock screen.
-- Screenshots, page contents, browser URLs (other than what a window title shows), and network traffic.
+- Screenshots and page contents.
+- **Browser URLs** are recorded only if you install the opt-in browser extension (and only the URL + title, never page contents or form data).
+- **Network traffic contents.** The optional network source records *metadata only* — which app connected to which host/port — by listing established connections. It never decrypts or reads traffic (no HTTPS interception, no root certificate).
+- **Terminal command secrets.** With redaction on (default), values that look like passwords, tokens or API keys are masked before the command is stored.
+
+## A note on consent
+
+The optional sources (terminal, browser, editor, network) are **off by default** and are enabled only from the app's Data Sources menu. All data stays on the local machine. If you deploy Activity Logger on computers used by other people, you are responsible for telling them clearly what is recorded and getting their consent — in many places, monitoring someone without their knowledge is illegal. Activity Logger has no hidden or stealth mode: the app is always visible (menu bar / tray), recording can be paused, and the data folder is openable from the menu.

@@ -7,8 +7,13 @@ namespace ActivityLogger.Agent;
 /// <summary>The tray icon + menu, and the owner of every monitor. Everything here runs on the UI thread.</summary>
 public sealed class TrayApp : ApplicationContext
 {
-    private readonly AgentConfig _config = AgentConfig.Load();
+    private AgentConfig _config = AgentConfig.Load();
     private readonly EventStore _store;
+    private SystemMetricsMonitor? _metrics;
+    private TerminalSpoolMonitor? _terminal;
+    private NetworkMonitor? _network;
+    private System.Threading.Timer? _registerTimer;
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
     private readonly Recorder _recorder;
     private readonly Syncer _syncer;
     private readonly LocalServices? _services;
@@ -57,6 +62,9 @@ public sealed class TrayApp : ApplicationContext
         _files.Start(_config.Folders);
         _input.Start();
         _clipboard.Start();
+        ApplyDataSourceSettings();
+        AgentConfig.SettingsChanged += OnSettingsChanged;
+        StartLocalDeviceRegistration();
 
         _menu.Opening += (_, _) => BuildMenu();
         BuildMenu();
@@ -101,6 +109,30 @@ public sealed class TrayApp : ApplicationContext
 
         var autostart = Item("Start with Windows", () => Autostart.Set(!Autostart.IsEnabled));
         autostart.Checked = Autostart.IsEnabled;
+
+        var sources = new ToolStripMenuItem("Data Sources");
+        sources.DropDownItems.Add(new ToolStripMenuItem("What to record — stored locally only") { Enabled = false });
+        sources.DropDownItems.Add(Check("System stats (CPU, RAM, disk, GPU)", _config.CollectSystemMetrics,
+            () => SetFlag("collectSystemMetrics", !_config.CollectSystemMetrics)));
+        sources.DropDownItems.Add(Check("Terminal commands (needs shell setup)", _config.CollectTerminal,
+            ToggleTerminal));
+        sources.DropDownItems.Add(Check("Network connections (which apps/hosts)", _config.CollectNetwork,
+            () => SetFlag("collectNetwork", !_config.CollectNetwork)));
+        sources.DropDownItems.Add(Check("Browser & VS Code (needs extensions)", _config.CollectExtensions,
+            () => SetFlag("collectExtensions", !_config.CollectExtensions)));
+        sources.DropDownItems.Add(new ToolStripSeparator());
+        sources.DropDownItems.Add(Check("Hide secrets in terminal commands", _config.RedactTerminal,
+            () => SetFlag("redactTerminal", !_config.RedactTerminal)));
+        sources.DropDownItems.Add(new ToolStripSeparator());
+        var installTerm = new ToolStripMenuItem("Install Terminal Integration…");
+        installTerm.Click += (_, _) => InstallTerminal();
+        sources.DropDownItems.Add(installTerm);
+        var extHelp = new ToolStripMenuItem("Get the Browser / VS Code extensions…");
+        extHelp.Click += (_, _) => Process.Start(new ProcessStartInfo(
+            "https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/tree/main/extensions") { UseShellExecute = true });
+        sources.DropDownItems.Add(extHelp);
+        _menu.Items.Add(sources);
+
         _menu.Items.Add(new ToolStripSeparator());
         Item("Quit Activity Logger", () => { _tray.Visible = false; Application.Exit(); });
     }
@@ -118,6 +150,86 @@ public sealed class TrayApp : ApplicationContext
         i.Click += (_, _) => onClick();
         _menu.Items.Add(i);
         return i;
+    }
+
+    private static ToolStripMenuItem Check(string text, bool @checked, Action onClick)
+    {
+        var i = new ToolStripMenuItem(text) { Checked = @checked, CheckOnClick = true };
+        i.Click += (_, _) => onClick();
+        return i;
+    }
+
+    // MARK: Data sources
+
+    /// <summary>Starts/stops the optional monitors to match current settings (idempotent).</summary>
+    private void ApplyDataSourceSettings()
+    {
+        _config = AgentConfig.Load();
+        if (_config.CollectSystemMetrics && _metrics is null) { _metrics = new SystemMetricsMonitor(_recorder, _config); _metrics.Start(); }
+        else if (!_config.CollectSystemMetrics && _metrics is not null) { _metrics.Dispose(); _metrics = null; }
+
+        if (_config.CollectTerminal && _terminal is null) { _terminal = new TerminalSpoolMonitor(_recorder, _config); _terminal.Start(); }
+        else if (!_config.CollectTerminal && _terminal is not null) { _terminal.Dispose(); _terminal = null; }
+
+        if (_config.CollectNetwork && _network is null) { _network = new NetworkMonitor(_recorder, _config); _network.Start(); }
+        else if (!_config.CollectNetwork && _network is not null) { _network.Dispose(); _network = null; }
+    }
+
+    private void OnSettingsChanged()
+    {
+        if (_menu.InvokeRequired) { _menu.BeginInvoke(ApplyDataSourceSettings); return; }
+        ApplyDataSourceSettings();
+    }
+
+    /// <summary>Writes one key into agent-settings.json (keeping the others), then re-applies live.</summary>
+    private void SetFlag(string key, bool value)
+    {
+        try
+        {
+            var path = Path.Combine(AgentConfig.DataDirectory, "agent-settings.json");
+            var obj = File.Exists(path)
+                ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))?.AsObject() ?? new()
+                : new System.Text.Json.Nodes.JsonObject();
+            obj[key] = value;
+            File.WriteAllText(path, obj.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch (Exception ex) { Log.Write($"settings: {ex.Message}"); }
+        AgentConfig.RaiseSettingsChanged();
+    }
+
+    private void ToggleTerminal()
+    {
+        var enabling = !_config.CollectTerminal;
+        SetFlag("collectTerminal", enabling);
+        if (enabling && !WindowsShellIntegration.IsInstalled) InstallTerminal();
+    }
+
+    private void InstallTerminal()
+    {
+        var (ok, message) = WindowsShellIntegration.Install();
+        if (ok && !_config.CollectTerminal) SetFlag("collectTerminal", true);
+        MessageBox.Show(message, ok ? "Terminal integration installed" : "Couldn't finish setup",
+            MessageBoxButtons.OK, ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+    }
+
+    private void StartLocalDeviceRegistration()
+    {
+        RegisterLocalDevice();
+        _registerTimer = new System.Threading.Timer(_ => RegisterLocalDevice(), null,
+            TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+    }
+
+    private async void RegisterLocalDevice()
+    {
+        try
+        {
+            var url = _config.ApiUrl.TrimEnd('/') + "/api/local/device";
+            var body = new StringContent($"{{\"deviceId\":\"{AgentConfig.DeviceId}\"}}",
+                System.Text.Encoding.UTF8, "application/json");
+            var resp = await Http.PostAsync(url, body);
+            if (resp.IsSuccessStatusCode) { _registerTimer?.Dispose(); _registerTimer = null; }
+        }
+        catch { /* API not up yet; the timer retries */ }
     }
 
     private void TogglePause()
@@ -156,6 +268,11 @@ public sealed class TrayApp : ApplicationContext
         _recorder.Record(new AgentEvent(EventTypes.AgentStopped));
         _syncer.FlushAsync().Wait(TimeSpan.FromSeconds(3));
 
+        AgentConfig.SettingsChanged -= OnSettingsChanged;
+        _registerTimer?.Dispose();
+        _metrics?.Dispose();
+        _terminal?.Dispose();
+        _network?.Dispose();
         _iconTimer.Dispose();
         _clipboard.Dispose();
         _input.Dispose();

@@ -73,6 +73,9 @@ Invoke-Checked 'Agent publish' {
         -p:Version=$Version -p:DebugType=none -o $Stage --nologo -v quiet
 }
 
+# Shell integration scripts, bundled next to the agent (used by "Install Terminal Integration").
+Copy-Item (Join-Path $Root 'scripts\shell-integration') (Join-Path $Stage 'shell-integration') -Recurse -Force
+
 Write-Host "-> [4/4] Installer (Inno Setup)" -ForegroundColor Cyan
 Invoke-Checked 'Inno Setup' {
     $numeric = ($Version -split '[-+]')[0]

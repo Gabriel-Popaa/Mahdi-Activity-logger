@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { API_URL, api, platformLabel, startOfTodayIso, type ActivityEvent, type Device, type Stats } from "@/lib/api";
 import {
-  CATEGORIES, type Category, categoryOf, colorOf, describe, formatDuration, formatTime, labelOf, presenceFrom,
+  CATEGORIES, type Category, categoryOf, colorOf, describe, formatDuration, formatTime, HIDDEN_FROM_FEED, labelOf, presenceFrom,
 } from "@/lib/events";
+import { SystemPanel } from "./SystemPanel";
 
 type Conn = "connecting" | "live" | "reconnecting" | "offline";
 const MAX_FEED = 500;
@@ -125,7 +126,7 @@ export default function Dashboard() {
   const shown = frozen ?? events;
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return shown.filter((e) => filters.has(categoryOf(e.type)) &&
+    return shown.filter((e) => !HIDDEN_FROM_FEED.has(e.type) && filters.has(categoryOf(e.type)) &&
       (!q || [e.type, e.app, e.title, e.path].some((v) => v?.toLowerCase().includes(q))));
   }, [shown, filters, query]);
 
@@ -184,6 +185,8 @@ export default function Dashboard() {
           {(stats?.totalEvents ?? 0).toLocaleString()}
         </Card>
       </section>
+
+      <SystemPanel deviceId={deviceId} />
 
       <section className="mb-6 grid gap-4 lg:grid-cols-5">
         <Panel title="Top apps today" className="lg:col-span-3">

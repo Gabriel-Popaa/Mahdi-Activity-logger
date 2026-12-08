@@ -30,9 +30,16 @@ builder.Services.AddSignalR();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase);
 
+builder.Services.AddSingleton<LocalDeviceRegistry>();
+
 var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:3000"];
-builder.Services.AddCors(o => o.AddDefaultPolicy(p =>
-    p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddCors(o =>
+{
+    o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials());
+    // Browser/VS Code extensions have chrome-extension:// / vscode-webview:// origins; the API only
+    // listens on localhost, so any caller is already on this machine. No credentials are used here.
+    o.AddPolicy("localsources", p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+});
 
 var app = builder.Build();
 
@@ -60,6 +67,7 @@ else
     app.MapGet("/", () => Results.Redirect("/api/health"));
 }
 app.MapActivityEndpoints();
+app.MapLocalEndpoints();
 app.MapHub<ActivityHub>("/hubs/activity");
 
 app.Run();

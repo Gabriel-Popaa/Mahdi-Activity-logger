@@ -45,11 +45,24 @@ async function get<T>(path: string, params: Record<string, string | number | und
   return res.json() as Promise<T>;
 }
 
+/** One system_metrics sample (fields are optional; Windows adds gpuPct / temps / fan). */
+export type MetricSample = {
+  t: string;
+  cpuPct?: number;
+  memUsedPct?: number; memUsedMb?: number; memTotalMb?: number;
+  disks?: { mount: string; usedPct: number; freeGb?: number; totalGb?: number }[];
+  netRxKbps?: number; netTxKbps?: number;
+  gpuPct?: number; cpuTempC?: number; gpuTempC?: number; fanRpm?: number;
+  thermal?: string; batteryPct?: number; charging?: boolean;
+};
+export type Metrics = { latest: MetricSample | null; samples: MetricSample[] };
+
 export const api = {
   events: (p: { deviceId?: string; type?: string; q?: string; limit?: number; beforeId?: number } = {}) =>
     get<ActivityEvent[]>("/api/events", p),
   stats: (p: { from: string; deviceId?: string }) => get<Stats>("/api/stats", p),
   devices: () => get<Device[]>("/api/devices"),
+  metrics: (p: { deviceId?: string; minutes?: number } = {}) => get<Metrics>("/api/metrics", p),
 };
 
 export function startOfTodayIso() {

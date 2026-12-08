@@ -1,19 +1,32 @@
 import type { ActivityEvent } from "./api";
 
-export type Category = "apps" | "windows" | "files" | "system" | "input" | "clipboard";
+export type Category =
+  | "apps" | "windows" | "files" | "system" | "input" | "clipboard"
+  | "terminal" | "browser" | "editor" | "network";
 
 export const CATEGORIES: { id: Category; label: string; color: string }[] = [
   { id: "apps", label: "Apps", color: "#60a5fa" },
   { id: "windows", label: "Windows", color: "#a78bfa" },
+  { id: "browser", label: "Browser", color: "#38bdf8" },
+  { id: "editor", label: "Editor", color: "#818cf8" },
+  { id: "terminal", label: "Terminal", color: "#2dd4bf" },
   { id: "files", label: "Files", color: "#34d399" },
+  { id: "network", label: "Network", color: "#fb923c" },
   { id: "input", label: "Input", color: "#fbbf24" },
   { id: "clipboard", label: "Clipboard", color: "#f472b6" },
   { id: "system", label: "System", color: "#94a3b8" },
 ];
 
+/** High-frequency telemetry shown on the System panel, not in the live feed. */
+export const HIDDEN_FROM_FEED = new Set(["system_metrics"]);
+
 export function categoryOf(type: string): Category {
   if (type.startsWith("app_")) return "apps";
   if (type === "window_changed") return "windows";
+  if (type === "browser_navigation") return "browser";
+  if (type === "editor_activity") return "editor";
+  if (type === "terminal_command") return "terminal";
+  if (type === "network_connection") return "network";
   if (type.startsWith("file_")) return "files";
   if (type === "input_activity") return "input";
   if (type === "clipboard_copy") return "clipboard";
@@ -34,6 +47,11 @@ const LABELS: Record<string, string> = {
   file_renamed: "Renamed / moved",
   input_activity: "Input",
   clipboard_copy: "Copied",
+  terminal_command: "Ran",
+  browser_navigation: "Visited",
+  editor_activity: "Edited",
+  network_connection: "Connected to",
+  system_metrics: "System",
   idle_start: "Went idle",
   idle_end: "Back from idle",
   screen_locked: "Screen locked",
@@ -67,6 +85,14 @@ export function describe(e: ActivityEvent): string {
       return `${d.keys ?? 0} keys · ${d.clicks ?? 0} clicks · ${d.scrolls ?? 0} scrolls`;
     case "clipboard_copy":
       return `${d.kind ?? "something"}${e.app ? ` in ${e.app}` : ""}`;
+    case "terminal_command":
+      return e.title ?? "";
+    case "browser_navigation":
+      return (d.domain as string) ?? e.title ?? e.path ?? "";
+    case "editor_activity":
+      return `${e.title ?? ""}${d.language ? ` · ${d.language}` : ""}${d.project ? ` · ${d.project}` : ""}`;
+    case "network_connection":
+      return `${e.app ?? ""} → ${e.title ?? ""}${d.service ? ` (${d.service})` : ""}`;
     default:
       return e.app ?? "";
   }
