@@ -47,8 +47,8 @@
 
 | Your computer | Download | Size |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | [**ActivityLogger-Setup-x64.exe**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-Setup-x64.exe) | ~40 MB |
-| **Mac with Apple Silicon** (M1, M2, M3, M4…) | [**ActivityLogger-macOS-AppleSilicon.dmg**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-macOS-AppleSilicon.dmg) | ~50 MB |
+| **Windows 10 / 11** (64-bit) | [**ActivityLogger-Setup-x64.exe**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-Setup-x64.exe) | ~67 MB |
+| **Mac with Apple Silicon** (M1, M2, M3, M4…) | [**ActivityLogger-macOS-AppleSilicon.dmg**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-macOS-AppleSilicon.dmg) | ~47 MB |
 | **Mac with Intel** | [**ActivityLogger-macOS-Intel.dmg**](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases/latest/download/ActivityLogger-macOS-Intel.dmg) | ~50 MB |
 
 Each download contains **everything**. You don't need to install .NET, Node.js or anything else. Older versions are on the [Releases page](https://github.com/Gabriel-Popaa/Mahdi-Activity-logger/releases).
