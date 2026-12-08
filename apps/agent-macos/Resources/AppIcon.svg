@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- mahdi-code Supervisor: an eye keeping watch, the mahdi-code ⚡ as its pupil.
+       Source of AppIcon.icns (render each iconset size from this file, then `iconutil -c icns`). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#352e2a"/>
+      <stop offset="1" stop-color="#1e1b19"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#e09a00" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#e09a00" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#ffc94d"/>
+      <stop offset="1" stop-color="#e09a00"/>
+    </radialGradient>
+    <clipPath id="eye">
+      <path d="M200 512 Q512 176 824 512 Q512 848 200 512Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- squircle tile on the macOS icon grid (824 px content, 100 px margin) -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="4"/>
+
+  <circle cx="512" cy="500" r="330" fill="url(#glow)"/>
+
+  <!-- the eye -->
+  <path d="M200 512 Q512 176 824 512 Q512 848 200 512Z" fill="#fffdfb"/>
+  <g clip-path="url(#eye)">
+    <circle cx="512" cy="512" r="142" fill="url(#iris)" stroke="#1e1b19" stroke-width="14"/>
+    <!-- the mahdi-code bolt (24-unit path from the site, scaled x9.5) -->
+    <path transform="translate(406.6 398) scale(9.5)"
+          d="M13.2 2.5 4.6 13.4h6.1l-1.1 8.1 8.8-11.2h-6.2l1-7.8Z"
+          fill="#1e1b19" stroke="#1e1b19" stroke-width="0.6" stroke-linejoin="round"/>
+  </g>
+  <path d="M200 512 Q512 176 824 512 Q512 848 200 512Z" fill="none" stroke="#1e1b19" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- watch-lines above the eye -->
+  <g stroke="#e09a00" stroke-width="22" stroke-linecap="round">
+    <line x1="512" y1="214" x2="512" y2="272"/>
+    <line x1="352" y1="258" x2="378" y2="308"/>
+    <line x1="672" y1="258" x2="646" y2="308"/>
+  </g>
+
+  <!-- the brand's rust underline -->
+  <rect x="402" y="760" width="220" height="30" rx="15" fill="#a83301"/>
+</svg>

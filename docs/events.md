@@ -9,7 +9,7 @@ Every agent (macOS and Windows) writes the same event types, with the same field
 ```json
 {
   "deviceId": "2D919570-8044-4C62-BE3B-3986D3CE2E66",
-  "deviceName": "Mahdi's MacBook Pro",
+  "deviceName": "My MacBook Pro",
   "userName": "mahdi",
   "platform": "macos",
   "osVersion": "Version 26.3.1 (Build 25D2128)",

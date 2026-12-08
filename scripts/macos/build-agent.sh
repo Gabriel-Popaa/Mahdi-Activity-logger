@@ -13,6 +13,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/ActivityAgent"
 cp "$AGENT/Resources/Info.plist" "$APP/Contents/Info.plist"
+cp "$AGENT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# Keep Spotlight/Launchpad from listing this build copy next to the installed app.
+touch "$AGENT/build/.metadata_never_index"
 
 # Use a real certificate if you have one (keeps Accessibility permission across rebuilds):
 #   CODESIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./scripts/build-agent.sh

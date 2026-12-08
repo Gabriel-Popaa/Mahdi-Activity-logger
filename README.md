@@ -1,8 +1,8 @@
 # Activity Logger
 
-[![CI](https://github.com/MatinPourmoradi/mac-activity-logger/actions/workflows/ci.yml/badge.svg)](https://github.com/MatinPourmoradi/mac-activity-logger/actions/workflows/ci.yml)
-[![Windows](https://github.com/MatinPourmoradi/mac-activity-logger/actions/workflows/windows.yml/badge.svg)](https://github.com/MatinPourmoradi/mac-activity-logger/actions/workflows/windows.yml)
-[![macOS agent](https://github.com/MatinPourmoradi/mac-activity-logger/actions/workflows/agent-macos.yml/badge.svg)](https://github.com/MatinPourmoradi/mac-activity-logger/actions/workflows/agent-macos.yml)
+[![CI](https://github.com/Gabriel-Popaa/mac-activity-logger/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriel-Popaa/mac-activity-logger/actions/workflows/ci.yml)
+[![Windows](https://github.com/Gabriel-Popaa/mac-activity-logger/actions/workflows/windows.yml/badge.svg)](https://github.com/Gabriel-Popaa/mac-activity-logger/actions/workflows/windows.yml)
+[![macOS agent](https://github.com/Gabriel-Popaa/mac-activity-logger/actions/workflows/agent-macos.yml/badge.svg)](https://github.com/Gabriel-Popaa/mac-activity-logger/actions/workflows/agent-macos.yml)
 
 Activity Logger records what you do on your computer (which apps you use and for how long, window titles, file changes, idle time, lock and sleep) into a **local database**. A web dashboard shows the activity **live**.
 
@@ -95,7 +95,7 @@ brew install node                      # Node.js 20+
 **Install:**
 
 ```bash
-git clone https://github.com/MatinPourmoradi/mac-activity-logger.git
+git clone https://github.com/Gabriel-Popaa/mac-activity-logger.git
 cd mac-activity-logger
 ./scripts/macos/install.sh             # or: npm run install:mac
 ```
@@ -128,7 +128,7 @@ Close and reopen the terminal afterwards so the new tools are on `PATH`.
 **Install** (PowerShell, as your normal user; **no admin rights needed**):
 
 ```powershell
-git clone https://github.com/MatinPourmoradi/mac-activity-logger.git
+git clone https://github.com/Gabriel-Popaa/mac-activity-logger.git
 cd mac-activity-logger
 powershell -ExecutionPolicy Bypass -File scripts\windows\install.ps1     # or: npm run install:windows
 ```

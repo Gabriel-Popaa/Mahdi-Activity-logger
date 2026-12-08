@@ -16,7 +16,8 @@ mkdir -p "$SUPPORT" "$LOGS" "$LA"
 "$ROOT/scripts/macos/build-agent.sh"
 osascript -e 'quit app "Activity Logger"' >/dev/null 2>&1 || true
 rm -rf "/Applications/Activity Logger.app"
-cp -R "$ROOT/apps/agent-macos/build/Activity Logger.app" /Applications/
+# Move (not copy) so Launchpad doesn't show a second "Activity Logger" from the build folder.
+mv "$ROOT/apps/agent-macos/build/Activity Logger.app" /Applications/
 
 # 2. Backend API
 echo "→ Publishing ASP.NET API…"
