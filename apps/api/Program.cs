@@ -1,6 +1,7 @@
 using ActivityLogger.Api.Data;
 using ActivityLogger.Api.Endpoints;
 using ActivityLogger.Api.Hubs;
+using ActivityLogger.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 // Content root = the folder the API runs from, so wwwroot/ (the bundled dashboard) and appsettings.json
@@ -27,6 +28,17 @@ if (string.IsNullOrWhiteSpace(dbPath))
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseSqlite($"Data Source={dbPath}"));
 builder.Services.AddSignalR();
+builder.Services.AddSingleton(new AppPaths(Path.GetDirectoryName(Path.GetFullPath(dbPath))!));
+builder.Services.AddHttpClient("github", c =>
+{
+    c.BaseAddress = new Uri("https://api.github.com/");
+    c.DefaultRequestHeaders.UserAgent.ParseAdd($"ActivityLogger/{UpdateService.CurrentVersion}");
+    c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+    c.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddHttpClient("google", c => c.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddSingleton<UpdateService>();
+builder.Services.AddSingleton<AccountService>();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase);
 
@@ -68,6 +80,7 @@ else
 }
 app.MapActivityEndpoints();
 app.MapLocalEndpoints();
+app.MapAppEndpoints();
 app.MapHub<ActivityHub>("/hubs/activity");
 
 app.Run();

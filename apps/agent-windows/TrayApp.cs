@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json;
 using ActivityLogger.Agent.Monitors;
 using ActivityLogger.Contracts;
 
@@ -27,11 +28,20 @@ public sealed class TrayApp : ApplicationContext
     private readonly NotifyIcon _tray;
     private readonly ContextMenuStrip _menu = new();
     private readonly System.Windows.Forms.Timer _iconTimer = new() { Interval = 5000 };
+    private readonly System.Windows.Forms.Timer _stateTimer = new() { Interval = 2000 };
+    private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 6 * 3600 * 1000 };
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private readonly SynchronizationContext _ui;
+    private readonly RegisteredWaitHandle _showWait;
+    private MainWindow? _window;
+    /// <summary>Newer version on GitHub Releases, if the last check found one.</summary>
+    private string? _availableUpdate;
 
-    public TrayApp()
+    public TrayApp(EventWaitHandle showSignal, bool showWindow)
     {
         var ui = new WindowsFormsSynchronizationContext();
         SynchronizationContext.SetSynchronizationContext(ui);
+        _ui = ui;
 
         _store = new EventStore(Path.Combine(AgentConfig.DataDirectory, "agent.db"));
         _recorder = new Recorder(_store);
@@ -75,15 +85,29 @@ public sealed class TrayApp : ApplicationContext
             ContextMenuStrip = _menu,
             Visible = true,
         };
-        _tray.DoubleClick += (_, _) => OpenDashboard();
+        _tray.DoubleClick += (_, _) => ShowWindow(null);
+        _tray.BalloonTipClicked += (_, _) => ShowWindow(_availableUpdate is null ? null : "updates");
         _iconTimer.Tick += (_, _) => UpdateIcon();
         _iconTimer.Start();
+        _stateTimer.Tick += (_, _) => _window?.PushState();
+        _stateTimer.Start();
 
+        // Another launch of ActivityLogger.exe asks us to show the window.
+        _showWait = ThreadPool.RegisterWaitForSingleObject(showSignal,
+            (_, _) => _ui.Post(_ => ShowWindow(null), null), null, Timeout.Infinite, executeOnlyOnce: false);
+
+        // Look for a newer release shortly after start, then every 6 hours.
+        _updateTimer.Tick += async (_, _) => await CheckForUpdatesAsync();
+        _updateTimer.Start();
+        _ = Task.Delay(TimeSpan.FromSeconds(60)).ContinueWith(_ => _ui.Post(async _ => await CheckForUpdatesAsync(), null));
+
+        Autostart.Refresh();
+        if (showWindow) ShowWindow(null);
         if (!File.Exists(Path.Combine(AgentConfig.DataDirectory, ".welcomed")))
         {
             File.WriteAllText(Path.Combine(AgentConfig.DataDirectory, ".welcomed"), "");
             _tray.ShowBalloonTip(5000, "Activity Logger is recording",
-                "Right-click the tray icon to pause, open the dashboard, or start with Windows.", ToolTipIcon.Info);
+                "It keeps running in the system tray when you close the window. Double-click the tray icon to open it.", ToolTipIcon.Info);
         }
 
         Application.ApplicationExit += (_, _) => Shutdown();
@@ -102,8 +126,17 @@ public sealed class TrayApp : ApplicationContext
             : $"Synced to {new Uri(_config.ApiUrl).Host} · {pending} pending");
         _menu.Items.Add(new ToolStripSeparator());
 
+        if (_availableUpdate is { } update)
+        {
+            var u = Item($"⬆ Update available: {update}…", () => ShowWindow("updates"));
+            u.Font = new Font(u.Font, FontStyle.Bold);
+            _menu.Items.Add(new ToolStripSeparator());
+        }
         Item(_recorder.Paused ? "Resume Recording" : "Pause Recording", TogglePause);
-        Item("Open Dashboard", OpenDashboard);
+        var open = Item("Open Activity Logger", () => ShowWindow(null));
+        open.Font = new Font(open.Font, FontStyle.Bold);
+        Item("Open in Browser", OpenDashboard);
+        Item("Check for Updates…", () => { ShowWindow("updates"); _ = CheckForUpdatesAsync(); });
         Item("Show Data Folder", () => Process.Start("explorer.exe", AgentConfig.DataDirectory));
         _menu.Items.Add(new ToolStripSeparator());
 
@@ -248,6 +281,65 @@ public sealed class TrayApp : ApplicationContext
             _recorder.Paused = true;
         }
         UpdateIcon();
+        _window?.PushState();
+    }
+
+    private void ShowWindow(string? page)
+    {
+        if (_window is null || _window.IsDisposed)
+            _window = new MainWindow(_config.DashboardUrl, NativeState, OnWindowAction);
+        _window.ShowPage(page);
+    }
+
+    /// <summary>What the page shows for "this device" (NativeState in apps/web/src/lib/native.ts).</summary>
+    private object NativeState() => new Dictionary<string, object?>
+    {
+        ["platform"] = Platforms.Windows,
+        ["agentVersion"] = AgentConfig.Version,
+        ["recording"] = !_recorder.Paused,
+        ["currentApp"] = _foreground.CurrentApp,
+        ["eventsToday"] = _store.CountSince(DateTime.Today.ToUniversalTime()),
+        ["pending"] = _store.PendingCount(),
+        ["syncError"] = _syncer.LastError,
+        ["launchAtLogin"] = Autostart.IsEnabled,
+        ["settings"] = DataSourceSettings.Current(),
+    };
+
+    private void OnWindowAction(string action, JsonElement msg)
+    {
+        switch (action)
+        {
+            case "togglePause": TogglePause(); break;
+            case "toggleLaunchAtLogin": Autostart.Set(!Autostart.IsEnabled); break;
+            case "showDataFolder": Process.Start("explorer.exe", AgentConfig.DataDirectory); break;
+            case "setSetting":
+                if (msg.TryGetProperty("key", out var k) && k.GetString() is { } key && msg.TryGetProperty("value", out var v))
+                    DataSourceSettings.Set(key, v);
+                break;
+        }
+    }
+
+    /// <summary>Asks the bundled API (which asks GitHub Releases) whether a newer version exists; notifies once per version.</summary>
+    private async Task CheckForUpdatesAsync()
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(await _http.GetStringAsync(new Uri(new Uri(_config.ApiUrl), "api/updates")));
+            var r = doc.RootElement;
+            _availableUpdate = r.TryGetProperty("updateAvailable", out var a) && a.ValueKind == JsonValueKind.True
+                ? r.GetProperty("latestVersion").GetString() : null;
+            if (_availableUpdate is null) return;
+
+            var marker = Path.Combine(AgentConfig.DataDirectory, ".update-notified");
+            if (File.Exists(marker) && File.ReadAllText(marker).Trim() == _availableUpdate) return;
+            File.WriteAllText(marker, _availableUpdate);
+            _tray.ShowBalloonTip(8000, $"Activity Logger {_availableUpdate} is available",
+                "Click to see what's new and download the update.", ToolTipIcon.Info);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException)
+        {
+            Log.Write($"Update check: {ex.Message}");
+        }
     }
 
     private void UpdateIcon()
@@ -268,12 +360,17 @@ public sealed class TrayApp : ApplicationContext
         _recorder.Record(new AgentEvent(EventTypes.AgentStopped));
         _syncer.FlushAsync().Wait(TimeSpan.FromSeconds(3));
 
+        _showWait.Unregister(null);
         AgentConfig.SettingsChanged -= OnSettingsChanged;
         _registerTimer?.Dispose();
         _metrics?.Dispose();
         _terminal?.Dispose();
         _network?.Dispose();
         _iconTimer.Dispose();
+        _stateTimer.Dispose();
+        _updateTimer.Dispose();
+        _window?.Dispose();
+        _http.Dispose();
         _clipboard.Dispose();
         _input.Dispose();
         _files.Dispose();

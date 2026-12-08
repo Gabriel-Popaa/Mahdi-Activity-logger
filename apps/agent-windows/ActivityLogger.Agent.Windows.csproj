@@ -21,10 +21,18 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
     <!-- GPU load, temperatures and fan speed. Best-effort; some sensors need admin (see HardwareSensors). -->
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.4" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\packages\contracts\ActivityLogger.Contracts.csproj" />
   </ItemGroup>
+
+  <!-- WebView2 also ships a WPF control; this is a WinForms app, so drop it (avoids a WindowsBase version clash). -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
 
 </Project>
