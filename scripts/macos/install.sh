@@ -62,8 +62,20 @@ $args  </array>
 </dict>
 </plist>
 PLIST
-  launchctl bootout "gui/$(id -u)/$label" >/dev/null 2>&1 || true
-  launchctl bootstrap "gui/$(id -u)" "$LA/$label.plist"
+  local domain="gui/$(id -u)"
+  # Unload the old copy and wait until launchd has really let go of it; bootstrapping too early
+  # fails with "Bootstrap failed: 5: Input/output error".
+  launchctl bootout "$domain/$label" >/dev/null 2>&1 || true
+  for _ in $(seq 1 50); do
+    launchctl print "$domain/$label" >/dev/null 2>&1 || break
+    sleep 0.2
+  done
+  for attempt in 1 2 3 4 5; do
+    launchctl bootstrap "$domain" "$LA/$label.plist" 2>/dev/null && return 0
+    sleep 1
+  done
+  echo "✗ Could not register $label with launchd. Try: launchctl bootstrap $domain \"$LA/$label.plist\"" >&2
+  return 1
 }
 write_agent com.activitylogger.api "$SUPPORT/api" api "$DOTNET" "$SUPPORT/api/ActivityLogger.Api.dll"
 write_agent com.activitylogger.web "$SUPPORT/web/apps/web" web "$NODE" "$SUPPORT/web/apps/web/server.js"

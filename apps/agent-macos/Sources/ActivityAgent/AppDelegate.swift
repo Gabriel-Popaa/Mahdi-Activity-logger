@@ -15,6 +15,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var clipboardMonitor: ClipboardMonitor!
     private var trustTimer: Timer?
     private var wasTrusted = AXIsProcessTrusted()
+    private let statusModel = StatusModel()
+    private var statusWindow: StatusWindowController!
+    private var refreshTimer: Timer?
+
+    /// True when macOS started us at login (then we stay quietly in the menu bar).
+    private var launchedAsLoginItem: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent else { return false }
+        return event.eventID == kAEOpenApplication &&
+            event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -64,7 +74,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
 
-        if !AXIsProcessTrusted() { requestAccessibility() }
+        statusWindow = StatusWindowController(model: statusModel, actions: StatusActions(
+            togglePause: { [weak self] in self?.togglePause() },
+            openDashboard: { [weak self] in self?.openDashboard() },
+            grantAccessibility: { [weak self] in self?.requestAccessibility() },
+            toggleLaunchAtLogin: { [weak self] in self?.toggleLoginItem() },
+            showDataFolder: { [weak self] in self?.openDataFolder() },
+            quit: { NSApp.terminate(nil) }))
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            guard let self, self.statusWindow.isVisible else { return }
+            self.refreshStatus()
+        }
+
+        let atLogin = launchedAsLoginItem
+        if !atLogin { showStatusWindow() }
+        if !AXIsProcessTrusted() && !atLogin { requestAccessibility() }
+    }
+
+    /// Opening the app again (Finder, Spotlight, Launchpad) while it runs shows the status window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showStatusWindow()
+        return true
+    }
+
+    private func showStatusWindow() {
+        refreshStatus()
+        statusWindow.show()
+    }
+
+    private func refreshStatus() {
+        statusModel.recording = !recorder.paused
+        statusModel.currentApp = appMonitor.currentApp
+        statusModel.eventsToday = store.count(since: Calendar.current.startOfDay(for: Date()))
+        statusModel.pending = store.pendingCount()
+        statusModel.syncError = syncer.lastError
+        statusModel.accessibility = AXIsProcessTrusted()
+        statusModel.launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -80,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.autosaveName = "ActivityLoggerStatusItem"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -111,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(item(recorder.paused ? "Resume Recording" : "Pause Recording", #selector(togglePause), "p"))
         menu.addItem(item("Open Dashboard", #selector(openDashboard), "d"))
+        menu.addItem(item("Show Status Window…", #selector(showStatusWindowAction), ""))
         menu.addItem(item("Show Data Folder", #selector(openDataFolder), ""))
         menu.addItem(.separator())
 
@@ -153,7 +200,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             recorder.paused = true
         }
         updateIcon()
+        refreshStatus()
     }
+
+    @objc private func showStatusWindowAction() { showStatusWindow() }
 
     @objc private func openDashboard() { NSWorkspace.shared.open(Config.dashboardURL) }
 
@@ -174,5 +224,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch {
             NSLog("[ActivityAgent] Login item: %@", error.localizedDescription)
         }
+        refreshStatus()
     }
 }

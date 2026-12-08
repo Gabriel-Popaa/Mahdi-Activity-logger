@@ -104,12 +104,14 @@ The script takes 1–3 minutes. It:
 1. builds **Activity Logger.app** and copies it to `/Applications`
 2. publishes the API and builds the dashboard into `~/Library/Application Support/ActivityLogger/`
 3. registers the LaunchAgents, so the API and dashboard start at login and restart if they crash
-4. opens the app: a ● icon appears in the menu bar
+4. opens the app: the **Activity Logger window** appears, and a ● icon appears in the menu bar
 
 **Then:**
 1. **Allow Accessibility:** macOS shows a prompt. Or go to **System Settings → Privacy & Security → Accessibility** and turn on **Activity Logger**. This is needed for window titles and keystroke counts; everything else works without it.
 2. Click the menu bar icon → **Launch at Login**.
-3. Open **http://localhost:3000**, or use menu bar icon → **Open Dashboard**.
+3. Open **http://localhost:3000**, or click **Open Dashboard** in the window or the menu bar menu.
+
+Closing the window doesn't stop recording: the app keeps running in the menu bar. Open the app again at any time to bring the window back. This is useful when the menu bar icon is hidden behind the notch.
 
 > **About signing:** without a developer certificate the app is *ad-hoc signed*, so macOS treats each rebuild as a new app. After you re-run `install.sh`, turn Accessibility **off and on** again for Activity Logger. With an Apple Development certificate, build with `CODESIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./scripts/macos/install.sh` and the permission survives rebuilds.
 
@@ -248,6 +250,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\uninstall.ps1 -Purge   
 
 | Problem | Fix |
 |---|---|
+| "The app doesn't open" / no ● in the menu bar (macOS) | The app is running, but its icon is hidden: on MacBooks with a notch, a full menu bar hides the leftmost icons behind the notch. **Open Activity Logger again** (Finder, Spotlight or Launchpad): it shows its status window with every control. To make room for the icon, quit some menu bar apps, or hold **⌘** and drag icons to rearrange them. |
 | Dashboard: *"Cannot reach the API"* | Check http://localhost:5080/api/health. **macOS:** `launchctl list \| grep activitylogger` and `~/Library/Logs/ActivityLogger/api.log`. **Windows:** make sure the tray agent is running (it starts the API), and check `logs\api.log`. |
 | Dashboard doesn't load on :3000 | Another program may be using port 3000. **macOS:** `lsof -nP -iTCP:3000 -sTCP:LISTEN`. **Windows:** `Get-NetTCPConnection -LocalPort 3000`. Stop it; the service restarts by itself. Logs: `web.log`. |
 | No window titles or keystroke counts (macOS) | Accessibility isn't granted, or was reset by a rebuild. Turn **Activity Logger** off and on in Privacy & Security → Accessibility. The menu shows *Accessibility: granted ✓* when it works. |
