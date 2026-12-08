@@ -116,7 +116,9 @@ $lnk.TargetPath = $exe
 $lnk.WorkingDirectory = $AppDir
 $lnk.Description = 'Activity Logger'
 $lnk.Save()
-Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'ActivityLogger' -Value "`"$exe`""
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (-not (Test-Path $runKey)) { New-Item -Path $runKey -Force | Out-Null }  # missing on brand-new profiles
+Set-ItemProperty -Path $runKey -Name 'ActivityLogger' -Value "`"$exe`""
 
 if (-not $NoStart) { Start-Process $exe }
 
