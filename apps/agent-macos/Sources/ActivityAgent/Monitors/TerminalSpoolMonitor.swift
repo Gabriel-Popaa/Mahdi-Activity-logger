@@ -19,7 +19,7 @@ final class TerminalSpoolMonitor {
 
     func start() {
         // Start at the current end of file so we don't ingest pre-existing history.
-        offset = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? UInt64) ?? 0 ?? 0
+        offset = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? UInt64) ?? 0
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.poll() }
     }
 
